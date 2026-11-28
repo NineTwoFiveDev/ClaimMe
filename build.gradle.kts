@@ -42,6 +42,11 @@ dependencies {
         // Paper already ships SLF4J; bundling a second copy breaks logging bindings.
         exclude(group = "org.slf4j")
     }
+    testImplementation("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    testImplementation(platform("org.junit:junit-bom:5.13.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
     // The SQLite and MySQL JDBC drivers are bundled by Paper/Folia, so they are not shaded.
 }
 
@@ -50,6 +55,10 @@ tasks {
         options.encoding = Charsets.UTF_8.name()
         options.release.set(21)
         options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-processing", "-Xlint:-serial", "-parameters"))
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     withType<Javadoc>().configureEach {

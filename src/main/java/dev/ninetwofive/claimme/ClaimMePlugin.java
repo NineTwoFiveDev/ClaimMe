@@ -1,5 +1,6 @@
 package dev.ninetwofive.claimme;
 
+import dev.ninetwofive.claimme.cache.ClaimCache;
 import dev.ninetwofive.claimme.command.ClaimAdminCommand;
 import dev.ninetwofive.claimme.config.ConfigException;
 import dev.ninetwofive.claimme.config.ConfigManager;
@@ -17,6 +18,7 @@ public final class ClaimMePlugin extends JavaPlugin {
 
     private @Nullable TaskScheduler scheduler;
     private @Nullable ConfigManager configManager;
+    private @Nullable ClaimCache claimCache;
 
     @Override
     public void onEnable() {
@@ -34,6 +36,7 @@ public final class ClaimMePlugin extends JavaPlugin {
             return;
         }
         this.configManager = config;
+        this.claimCache = new ClaimCache();
 
         registerCommands(taskScheduler, config);
 
@@ -47,8 +50,13 @@ public final class ClaimMePlugin extends JavaPlugin {
         if (taskScheduler != null) {
             taskScheduler.shutdown();
         }
+        ClaimCache cache = this.claimCache;
+        if (cache != null) {
+            cache.clear();
+        }
         this.scheduler = null;
         this.configManager = null;
+        this.claimCache = null;
     }
 
     /**
@@ -69,6 +77,16 @@ public final class ClaimMePlugin extends JavaPlugin {
      */
     public @NotNull ConfigManager configManager() {
         return requireEnabled(configManager, "configManager");
+    }
+
+    /**
+     * Returns the in-memory claim index.
+     *
+     * @return the claim cache
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public @NotNull ClaimCache claimCache() {
+        return requireEnabled(claimCache, "claimCache");
     }
 
     private void registerCommands(@NotNull TaskScheduler taskScheduler, @NotNull ConfigManager config) {

@@ -1,6 +1,7 @@
 package dev.ninetwofive.claimme.config;
 
 import dev.dejvokep.boostedyaml.block.implementation.Section;
+import dev.ninetwofive.claimme.model.ClaimFlag;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -101,9 +102,7 @@ public record PluginSettings(
                 new Notifications(
                         r.bool("notifications.entry-exit-actionbar", true),
                         r.bool("notifications.entry-title", false)),
-                new Protection(
-                        r.booleanMap("protection.default-flags"),
-                        r.bool("protection.force-explosion-protection", false)),
+                protection(r, logger),
                 new Economy(
                         r.bool("economy.enabled", false),
                         r.doubleAtLeast("economy.cost-per-chunk", 100.0, 0.0),
@@ -123,6 +122,12 @@ public record PluginSettings(
                         r.bool("hooks.placeholderapi", true),
                         r.bool("hooks.bluemap", true),
                         r.bool("hooks.dynmap", true)));
+    }
+
+    private static @NotNull Protection protection(@NotNull SettingsReader r, @NotNull Logger logger) {
+        Map<String, Boolean> defaults = r.booleanMap("protection.default-flags");
+        return new Protection(defaults, ClaimFlag.defaultMask(defaults, logger),
+                r.bool("protection.force-explosion-protection", false));
     }
 
     /** Supported database backends. */
@@ -264,10 +269,12 @@ public record PluginSettings(
     /**
      * Protection defaults.
      *
-     * @param defaultFlags             flag name to default value for new claims
+     * @param defaultFlags             flag name to default value for new claims, as written in config
+     * @param defaultFlagMask          the same defaults as a {@link ClaimFlag} bit mask for new claims
      * @param forceExplosionProtection block explosions in all claims regardless of flags
      */
-    public record Protection(@NotNull Map<String, Boolean> defaultFlags, boolean forceExplosionProtection) {
+    public record Protection(@NotNull Map<String, Boolean> defaultFlags, int defaultFlagMask,
+                             boolean forceExplosionProtection) {
     }
 
     /**

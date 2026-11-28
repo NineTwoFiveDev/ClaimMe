@@ -3,7 +3,7 @@
 # Leave a message empty ('') to stop it from being sent.
 # Do not edit config-version.
 
-config-version: 1
+config-version: 2
 
 prefix: '<dark_gray>[<gradient:#5ee7df:#b490ca>ClaimMe</gradient>]</dark_gray> '
 
@@ -52,6 +52,19 @@ flags:
   toggled: '<prefix><gray>Flag <white><flag></white> is now <state>.</gray>'
   state-on: '<green>on</green>'
   state-off: '<red>off</red>'
+  # Display names for each flag in the claim settings menu.
+  names:
+    pvp: 'PvP'
+    mob-spawning: 'Mob spawning'
+    mob-griefing: 'Mob griefing'
+    explosions: 'Explosions'
+    fire-spread: 'Fire spread'
+    liquid-flow-in: 'Water and lava flowing in'
+    piston-push-in: 'Pistons pushing in'
+    visitor-containers: 'Visitors open containers'
+    visitor-interact: 'Visitors use doors and switches'
+    visitor-pet-damage: 'Visitors hurt animals'
+    villager-trading: 'Visitors trade with villagers'
 
 visuals:
   borders-on: '<prefix><green>Claim borders shown.</green>'

@@ -13,9 +13,15 @@ The plugin JAR is `build/libs/ClaimMe-<version>.jar`. Gradle itself can run on J
 They use a 1 GB heap by default; pass `-PdevServerMemory=2G` for more.
 (starting them means you accept the Minecraft EULA).
 
+## Tests
+
+```
+./gradlew test
+```
+
 ## Project layout
 
-Phase 1 files exist now. The rest show where later phases will go.
+Phases 1 and 2 exist now. The rest show where later phases will go.
 
 ```
 ClaimMe/
@@ -48,8 +54,14 @@ ClaimMe/
         │   └── ConfigException.java
         ├── command/
         │   └── ClaimAdminCommand.java  /claimadmin reload|version
-        ├── model/                   Phase 2: Claim, ClaimChunk, ClaimRole, ClaimFlag
-        ├── cache/                   Phase 2: ClaimCache (O(1) packed-long chunk index)
+        ├── model/                   Phase 2: domain model, no Bukkit state
+        │   ├── Claim.java           Thread-safe claim: chunks, members, flag bit mask, dirty tracking
+        │   ├── ClaimChunk.java      World + chunk X/Z, packed-long key
+        │   ├── ClaimRole.java       OWNER, TRUSTED, VISITOR
+        │   ├── ClaimFlag.java       Per-claim toggles stored as bits
+        │   └── ClaimPermission.java What a role may do, combined with visitor flags
+        ├── cache/
+        │   └── ClaimCache.java      Phase 2: O(1) ConcurrentHashMap chunk index per world
         ├── storage/                 Phase 3: ClaimRepository, SQLite/MySQL, migrations
         ├── listener/                Phase 4: ProtectionListener, entry/exit notifications
         ├── gui/                     Phase 5: ChunkMapMenu, ClaimSettingsMenu, TrustManagerMenu
