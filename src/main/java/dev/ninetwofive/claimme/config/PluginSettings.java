@@ -61,6 +61,7 @@ public record PluginSettings(
                 r.locale("locale", Locale.US),
                 new Storage(
                         r.enumValue("storage.type", StorageType.SQLITE, StorageType::valueOf),
+                        r.intBetween("storage.autosave-interval-seconds", 30, 5, 3600),
                         r.string("storage.sqlite.file", "claims.db"),
                         new MySql(
                                 r.string("storage.mysql.host", "localhost"),
@@ -149,13 +150,14 @@ public record PluginSettings(
     /**
      * Database settings.
      *
-     * @param type       backend
+     * @param type                    backend
+     * @param autosaveIntervalSeconds seconds between saves of changed claims
      * @param sqliteFile SQLite file name inside the plugin folder
      * @param mysql      MySQL connection settings
      * @param pool       connection pool settings
      */
-    public record Storage(@NotNull StorageType type, @NotNull String sqliteFile, @NotNull MySql mysql,
-                          @NotNull Pool pool) {
+    public record Storage(@NotNull StorageType type, int autosaveIntervalSeconds, @NotNull String sqliteFile,
+                          @NotNull MySql mysql, @NotNull Pool pool) {
     }
 
     /**

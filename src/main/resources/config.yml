@@ -6,7 +6,7 @@
 # This file updates itself when the plugin updates: new options are added,
 # your values and comments are kept. Do not edit config-version.
 
-config-version: 1
+config-version: 2
 
 # Enables verbose logging. Leave off in production.
 debug: false
@@ -17,6 +17,8 @@ locale: en-US
 storage:
   # sqlite (zero configuration, single server) or mysql (MySQL / MariaDB, required for networks).
   type: sqlite
+  # Seconds between saves of changed claims. Everything unsaved is also written on shutdown.
+  autosave-interval-seconds: 30
   sqlite:
     # File name inside the plugin folder.
     file: claims.db

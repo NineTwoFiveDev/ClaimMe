@@ -4,8 +4,15 @@ import dev.ninetwofive.claimme.cache.ClaimCache;
 import dev.ninetwofive.claimme.command.ClaimAdminCommand;
 import dev.ninetwofive.claimme.config.ConfigException;
 import dev.ninetwofive.claimme.config.ConfigManager;
+import dev.ninetwofive.claimme.config.PluginSettings;
 import dev.ninetwofive.claimme.scheduler.TaskScheduler;
+import dev.ninetwofive.claimme.storage.ClaimRepositories;
+import dev.ninetwofive.claimme.storage.ClaimRepository;
+import dev.ninetwofive.claimme.storage.ClaimStorageService;
+import dev.ninetwofive.claimme.storage.StorageException;
+import java.time.Duration;
 import java.util.Objects;
+import java.util.logging.Level;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
@@ -16,9 +23,16 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class ClaimMePlugin extends JavaPlugin {
 
+    /** How long startup waits for the database before giving up. */
+    private static final Duration STARTUP_DB_TIMEOUT = Duration.ofSeconds(60);
+
+    /** How long shutdown waits for the final save. */
+    private static final Duration SHUTDOWN_DB_TIMEOUT = Duration.ofSeconds(30);
+
     private @Nullable TaskScheduler scheduler;
     private @Nullable ConfigManager configManager;
     private @Nullable ClaimCache claimCache;
+    private @Nullable ClaimStorageService storage;
 
     @Override
     public void onEnable() {
@@ -30,13 +44,26 @@ public final class ClaimMePlugin extends JavaPlugin {
         try {
             config.load();
         } catch (ConfigException e) {
-            getLogger().severe(e.getMessage());
-            getLogger().severe("ClaimMe cannot start without a valid configuration and is disabling itself.");
-            getServer().getPluginManager().disablePlugin(this);
+            fail("a valid configuration", e);
             return;
         }
         this.configManager = config;
-        this.claimCache = new ClaimCache();
+
+        ClaimCache cache = new ClaimCache();
+        this.claimCache = cache;
+        PluginSettings.Storage storageSettings = config.settings().storage();
+        try {
+            ClaimRepository repository = ClaimRepositories.create(storageSettings, getDataFolder().toPath(), getLogger());
+            ClaimStorageService service = new ClaimStorageService(repository, cache, taskScheduler, getLogger());
+            this.storage = service;
+            int loaded = service.loadIntoCache(STARTUP_DB_TIMEOUT);
+            getLogger().info("Loaded " + loaded + " claims (" + cache.claimedChunkCount() + " chunks) from "
+                    + service.describe() + ".");
+            service.startAutosave(storageSettings.autosaveIntervalSeconds());
+        } catch (StorageException e) {
+            fail("its database", e);
+            return;
+        }
 
         registerCommands(taskScheduler, config);
 
@@ -46,6 +73,10 @@ public final class ClaimMePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        ClaimStorageService service = this.storage;
+        if (service != null) {
+            service.shutdown(SHUTDOWN_DB_TIMEOUT);
+        }
         TaskScheduler taskScheduler = this.scheduler;
         if (taskScheduler != null) {
             taskScheduler.shutdown();
@@ -54,6 +85,7 @@ public final class ClaimMePlugin extends JavaPlugin {
         if (cache != null) {
             cache.clear();
         }
+        this.storage = null;
         this.scheduler = null;
         this.configManager = null;
         this.claimCache = null;
@@ -87,6 +119,23 @@ public final class ClaimMePlugin extends JavaPlugin {
      */
     public @NotNull ClaimCache claimCache() {
         return requireEnabled(claimCache, "claimCache");
+    }
+
+    /**
+     * Returns the storage service that saves and deletes claims.
+     *
+     * @return the storage service
+     * @throws IllegalStateException if the plugin is not enabled
+     */
+    public @NotNull ClaimStorageService storage() {
+        return requireEnabled(storage, "storage");
+    }
+
+    private void fail(@NotNull String missing, @NotNull RuntimeException error) {
+        getLogger().log(Level.SEVERE, error.getMessage(), error.getCause());
+        getLogger().severe("ClaimMe cannot start without " + missing + " and is disabling itself. "
+                + "Claims are NOT protected until this is fixed.");
+        getServer().getPluginManager().disablePlugin(this);
     }
 
     private void registerCommands(@NotNull TaskScheduler taskScheduler, @NotNull ConfigManager config) {

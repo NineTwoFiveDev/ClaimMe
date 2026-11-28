@@ -19,9 +19,12 @@ They use a 1 GB heap by default; pass `-PdevServerMemory=2G` for more.
 ./gradlew test
 ```
 
+The MySQL tests are skipped unless `CLAIMME_TEST_MYSQL=host:port:database:user:password` points at a
+MySQL or MariaDB database they may create and drop `cmtest_` tables in.
+
 ## Project layout
 
-Phases 1 and 2 exist now. The rest show where later phases will go.
+Phases 1 to 3 exist now. The rest show where later phases will go.
 
 ```
 ClaimMe/
@@ -62,7 +65,18 @@ ClaimMe/
         │   └── ClaimPermission.java What a role may do, combined with visitor flags
         ├── cache/
         │   └── ClaimCache.java      Phase 2: O(1) ConcurrentHashMap chunk index per world
-        ├── storage/                 Phase 3: ClaimRepository, SQLite/MySQL, migrations
+        ├── storage/                 Phase 3: async persistence
+        │   ├── ClaimRepository.java       Non-blocking interface (CompletableFuture)
+        │   ├── ClaimStorageService.java   Startup load, batched autosave, deletes, flush on shutdown
+        │   ├── ClaimSnapshot.java         Immutable copy written by the DB thread
+        │   ├── ClaimRepositories.java     Picks SQLite or MySQL from config
+        │   └── sql/
+        │       ├── AbstractSqlClaimRepository.java  HikariCP + JDBC, one ordered DB thread
+        │       ├── SqliteClaimRepository.java       WAL, foreign keys, single connection
+        │       ├── MySqlClaimRepository.java        MySQL 8 / MariaDB 10.5+
+        │       ├── SqlDialect.java                  Upsert syntax, types, migration lock
+        │       ├── SchemaMigrator.java, Migration.java, Migrations.java
+        │       └── TableNames.java                  Validated table prefix
         ├── listener/                Phase 4: ProtectionListener, entry/exit notifications
         ├── gui/                     Phase 5: ChunkMapMenu, ClaimSettingsMenu, TrustManagerMenu
         ├── visual/                  Phase 6: BorderVisualizer (PacketEvents / Display fallback)

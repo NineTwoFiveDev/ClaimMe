@@ -46,6 +46,9 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    // Real JDBC drivers for the repository tests (the server provides them at runtime).
+    testRuntimeOnly("org.xerial:sqlite-jdbc:3.47.1.0")
+    testRuntimeOnly("com.mysql:mysql-connector-j:9.1.0")
 
     // The SQLite and MySQL JDBC drivers are bundled by Paper/Folia, so they are not shaded.
 }
@@ -59,6 +62,8 @@ tasks {
 
     test {
         useJUnitPlatform()
+        // MySQL/MariaDB tests run only when CLAIMME_TEST_MYSQL=host:port:database:user:password is set.
+        environment("CLAIMME_TEST_MYSQL", System.getenv("CLAIMME_TEST_MYSQL") ?: "")
     }
 
     withType<Javadoc>().configureEach {
