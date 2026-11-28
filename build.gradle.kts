@@ -83,12 +83,12 @@ tasks {
 
     runServer {
         minecraftVersion(minecraftVersion)
-        jvmArgs("-Xms2G", "-Xmx2G", "-Dcom.mojang.eula.agree=true")
+        jvmArgs("-Xms2G", "-Xmx2G")
     }
 }
 
 // `./gradlew runFolia` boots a Folia dev server with the plugin installed, to test region-threading.
 runPaper.folia.registerTask {
     minecraftVersion(minecraftVersion)
-    jvmArgs("-Xms2G", "-Xmx2G", "-Dcom.mojang.eula.agree=true")
+    jvmArgs("-Xms2G", "-Xmx2G")
 }
