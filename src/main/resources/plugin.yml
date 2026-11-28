@@ -23,7 +23,7 @@ commands:
     permission: claimme.use
   claimadmin:
     description: ClaimMe administration commands.
-    usage: /<command> <reload|version>
+    usage: /<command> <reload|version|import griefprevention>
     aliases: [cadmin]
     permission: claimme.admin
 
@@ -36,8 +36,12 @@ permissions:
     default: op
     children:
       claimme.admin.reload: true
+      claimme.admin.import: true
   claimme.admin.reload:
     description: Allows reloading config.yml and messages.yml.
+    default: op
+  claimme.admin.import:
+    description: Allows importing claims from GriefPrevention.
     default: op
   claimme.bypass:
     description: Ignores claim protection everywhere.

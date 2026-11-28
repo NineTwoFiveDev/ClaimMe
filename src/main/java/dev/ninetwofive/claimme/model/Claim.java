@@ -44,6 +44,8 @@ public final class Claim {
     private final Set<ClaimChunk> chunks = ConcurrentHashMap.newKeySet();
     private final Map<UUID, ClaimRole> members = new ConcurrentHashMap<>();
     private final AtomicBoolean dirty = new AtomicBoolean();
+    private volatile long upkeepPaidAt;
+    private volatile long upkeepUnpaidSince;
 
     /**
      * Creates a claim with no chunks or members.
@@ -410,6 +412,52 @@ public final class Claim {
             }
         }
         return enabled;
+    }
+
+    // ------------------------------------------------------------------ upkeep
+
+    /**
+     * Returns when upkeep was last settled for this claim (paid, or attempted and missed), in epoch
+     * milliseconds. {@code 0} means never, in which case upkeep is first due one interval after creation.
+     *
+     * @return the time, or {@code 0}
+     */
+    public long upkeepPaidAt() {
+        return upkeepPaidAt;
+    }
+
+    /**
+     * Returns since when this claim's upkeep has gone unpaid, in epoch milliseconds, or {@code 0} if it is
+     * paid up.
+     *
+     * @return the time, or {@code 0}
+     */
+    public long upkeepUnpaidSince() {
+        return upkeepUnpaidSince;
+    }
+
+    /**
+     * Records an upkeep attempt.
+     *
+     * @param settledAt    when the attempt was made, in epoch milliseconds
+     * @param unpaidSince  since when upkeep has been unpaid, or {@code 0} if this attempt paid it
+     */
+    public void recordUpkeep(long settledAt, long unpaidSince) {
+        this.upkeepPaidAt = settledAt;
+        this.upkeepUnpaidSince = unpaidSince;
+        markDirty();
+    }
+
+    /**
+     * Restores upkeep state loaded from storage, without marking the claim dirty.
+     *
+     * @param paidAt      last settled time, or {@code 0}
+     * @param unpaidSince unpaid-since time, or {@code 0}
+     */
+    @ApiStatus.Internal
+    public void restoreUpkeep(long paidAt, long unpaidSince) {
+        this.upkeepPaidAt = paidAt;
+        this.upkeepUnpaidSince = unpaidSince;
     }
 
     // ------------------------------------------------------------------ persistence state

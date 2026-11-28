@@ -8,11 +8,17 @@ import dev.ninetwofive.claimme.command.ClaimCommand;
 import dev.ninetwofive.claimme.config.ConfigException;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
+import dev.ninetwofive.claimme.economy.EconomyHook;
+import dev.ninetwofive.claimme.economy.EconomyService;
+import dev.ninetwofive.claimme.economy.ExpirationTask;
+import dev.ninetwofive.claimme.economy.UpkeepTask;
+import dev.ninetwofive.claimme.economy.VaultEconomyHook;
 import dev.ninetwofive.claimme.gui.MenuContext;
 import dev.ninetwofive.claimme.gui.MenuListener;
 import dev.ninetwofive.claimme.listener.BorderListener;
 import dev.ninetwofive.claimme.listener.ClaimItemListener;
 import dev.ninetwofive.claimme.listener.ProtectionListeners;
+import dev.ninetwofive.claimme.migration.GriefPreventionImporter;
 import dev.ninetwofive.claimme.protection.ProtectionService;
 import dev.ninetwofive.claimme.scheduler.TaskScheduler;
 import dev.ninetwofive.claimme.storage.ClaimRepositories;
@@ -81,13 +87,17 @@ public final class ClaimMePlugin extends JavaPlugin {
         ClaimStorageService storageService = Objects.requireNonNull(this.storage, "storage");
         BorderVisualizer visualizer = new BorderVisualizer(this, cache, config, taskScheduler, getLogger());
         this.borders = visualizer;
-        MenuContext menus = new MenuContext(new ClaimService(cache, storageService, config, protection), config,
+        EconomyService economy = new EconomyService(config, createEconomyHook());
+        MenuContext menus = new MenuContext(new ClaimService(cache, storageService, config, protection, economy), config,
                 taskScheduler, visualizer);
+        new UpkeepTask(cache, storageService, config, economy, taskScheduler, getLogger()).start();
+        new ExpirationTask(cache, storageService, config, taskScheduler, getLogger()).start();
         getServer().getPluginManager().registerEvents(
                 new BorderListener(visualizer, () -> config.settings().claimTool().material()), this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         getServer().getPluginManager().registerEvents(new ClaimItemListener(menus, new ClaimAnchors(this)), this);
-        registerCommands(taskScheduler, config, menus);
+        registerCommands(taskScheduler, config, menus, new GriefPreventionImporter(cache, storageService,
+                () -> config.settings().protection().defaultFlagMask()));
 
         long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
         getLogger().info("Enabled on " + taskScheduler.platform().displayName() + " in " + elapsedMs + " ms.");
@@ -165,11 +175,22 @@ public final class ClaimMePlugin extends JavaPlugin {
         getServer().getPluginManager().disablePlugin(this);
     }
 
+    /**
+     * Returns the Vault economy if Vault is installed. The economy plugin behind it is looked up lazily,
+     * so one that enables after ClaimMe is still found.
+     */
+    private @NotNull EconomyHook createEconomyHook() {
+        if (!getServer().getPluginManager().isPluginEnabled("Vault")) {
+            return EconomyHook.NONE;
+        }
+        return new VaultEconomyHook(getServer().getServicesManager(), getLogger());
+    }
+
     private void registerCommands(@NotNull TaskScheduler taskScheduler, @NotNull ConfigManager config,
-                                  @NotNull MenuContext menus) {
+                                  @NotNull MenuContext menus, @NotNull GriefPreventionImporter importer) {
         PluginCommand admin = Objects.requireNonNull(getCommand("claimadmin"),
                 "claimadmin is missing from plugin.yml");
-        ClaimAdminCommand executor = new ClaimAdminCommand(this, taskScheduler, config);
+        ClaimAdminCommand executor = new ClaimAdminCommand(this, taskScheduler, config, importer);
         admin.setExecutor(executor);
         admin.setTabCompleter(executor);
 

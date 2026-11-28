@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.ninetwofive.claimme.model.ClaimChunk;
+import dev.ninetwofive.claimme.storage.sql.Migrations;
 import dev.ninetwofive.claimme.storage.sql.SqliteClaimRepository;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -75,5 +77,28 @@ class SqliteClaimRepositoryTest extends ClaimRepositoryContract {
         AssertionError error = assertThrows(AssertionError.class, () -> get(future.initialize()));
         assertTrue(String.valueOf(error.getCause().getCause().getMessage()).contains("version 99"),
                 error.getCause().getCause().getMessage());
+    }
+
+    @Test
+    void upgradesAVersionOneDatabase() throws Exception {
+        repository.close();
+        UUID id = UUID.randomUUID();
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + file());
+             Statement statement = connection.createStatement()) {
+            // Turn the fresh database back into what version 1 created.
+            statement.execute("DELETE FROM schema_version WHERE version > 1");
+            statement.execute("ALTER TABLE claims DROP COLUMN upkeep_paid_at");
+            statement.execute("ALTER TABLE claims DROP COLUMN upkeep_unpaid_since");
+            statement.execute("INSERT INTO claims (id, owner_id, world_id, name, flags, admin_claim, created_at, updated_at)"
+                    + " VALUES ('" + id + "', '" + UUID.randomUUID() + "', '" + WORLD + "', 'old', 0, 0, 5, 5)");
+        }
+        ClaimRepository upgraded = openTracked();
+        get(upgraded.initialize());
+        assertEquals(Migrations.latestVersion(), get(upgraded.schemaVersion()));
+        List<ClaimSnapshot> loaded = get(upgraded.loadAll());
+        assertEquals(1, loaded.size());
+        assertEquals(id, loaded.getFirst().id());
+        assertEquals(0L, loaded.getFirst().upkeepPaidAt());
+        assertEquals(0L, loaded.getFirst().upkeepUnpaidSince());
     }
 }

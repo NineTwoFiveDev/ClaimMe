@@ -24,7 +24,7 @@ MySQL or MariaDB database they may create and drop `cmtest_` tables in.
 
 ## Project layout
 
-Phases 1 to 6 exist now. The rest show where later phases will go.
+All seven phases are in place.
 
 ```
 ClaimMe/
@@ -110,6 +110,14 @@ ClaimMe/
         │   ├── DisplayBorderRenderer.java  Glowing walls from Paper's own display entities (default)
         │   ├── ParticleBorderRenderer.java Dust particle option
         │   └── BorderEdge.java, BorderRelation.java, BorderRenderer.java
-        ├── economy/                 Phase 7: Vault upkeep, expiration task
-        └── migration/               Phase 7: GriefPrevention importer
+        ├── economy/                 Phase 7: money and expiry
+        │   ├── EconomyHook.java, VaultEconomyHook.java   Vault, looked up lazily
+        │   ├── EconomyService.java  Claim price, refunds, upkeep amounts
+        │   ├── UpkeepTask.java      Charges upkeep, grace period, releases unpaid claims
+        │   ├── ExpirationTask.java  Releases claims of long-inactive players
+        │   └── EconomyMath.java, UpkeepRules.java   Pure rules, unit-tested
+        └── migration/               Phase 7: /claimadmin import griefprevention
+            ├── GriefPreventionReader.java    Reads GriefPreventionData/ClaimData/*.yml (async)
+            ├── GriefPreventionImporter.java  Converts to chunk claims (global thread)
+            └── GriefPreventionClaim.java
 ```

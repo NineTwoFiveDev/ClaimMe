@@ -23,10 +23,32 @@ import org.jetbrains.annotations.NotNull;
  * @param createdAt  creation time
  * @param chunks     the claim's chunks
  * @param members    trusted players and their roles, excluding the owner
+ * @param upkeepPaidAt      when upkeep was last settled, epoch millis, or {@code 0}
+ * @param upkeepUnpaidSince since when upkeep has been unpaid, epoch millis, or {@code 0}
  */
 public record ClaimSnapshot(@NotNull UUID id, @NotNull UUID ownerId, @NotNull UUID worldId, @NotNull String name,
                             int flagMask, boolean adminClaim, @NotNull Instant createdAt,
-                            @NotNull Set<ClaimChunk> chunks, @NotNull Map<UUID, ClaimRole> members) {
+                            @NotNull Set<ClaimChunk> chunks, @NotNull Map<UUID, ClaimRole> members,
+                            long upkeepPaidAt, long upkeepUnpaidSince) {
+
+    /**
+     * Creates a snapshot with no upkeep history.
+     *
+     * @param id         claim id
+     * @param ownerId    owner
+     * @param worldId    world
+     * @param name       display name
+     * @param flagMask   flag bits
+     * @param adminClaim admin claim marker
+     * @param createdAt  creation time
+     * @param chunks     the claim's chunks
+     * @param members    trusted players and their roles
+     */
+    public ClaimSnapshot(@NotNull UUID id, @NotNull UUID ownerId, @NotNull UUID worldId, @NotNull String name,
+                         int flagMask, boolean adminClaim, @NotNull Instant createdAt,
+                         @NotNull Set<ClaimChunk> chunks, @NotNull Map<UUID, ClaimRole> members) {
+        this(id, ownerId, worldId, name, flagMask, adminClaim, createdAt, chunks, members, 0L, 0L);
+    }
 
     /**
      * Validates and defensively copies the collections.
@@ -49,7 +71,8 @@ public record ClaimSnapshot(@NotNull UUID id, @NotNull UUID ownerId, @NotNull UU
      */
     public static @NotNull ClaimSnapshot of(@NotNull Claim claim) {
         return new ClaimSnapshot(claim.id(), claim.ownerId(), claim.worldId(), claim.name(), claim.flagMask(),
-                claim.isAdminClaim(), claim.createdAt(), Set.copyOf(claim.chunks()), claim.members());
+                claim.isAdminClaim(), claim.createdAt(), Set.copyOf(claim.chunks()), claim.members(),
+                claim.upkeepPaidAt(), claim.upkeepUnpaidSince());
     }
 
     /**
@@ -67,6 +90,7 @@ public record ClaimSnapshot(@NotNull UUID id, @NotNull UUID ownerId, @NotNull UU
                 claim.setRole(member.getKey(), member.getValue());
             }
         }
+        claim.restoreUpkeep(upkeepPaidAt, upkeepUnpaidSince);
         claim.consumeDirty();
         return claim;
     }

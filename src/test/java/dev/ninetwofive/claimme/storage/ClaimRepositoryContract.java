@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.ninetwofive.claimme.model.ClaimChunk;
 import dev.ninetwofive.claimme.model.ClaimFlag;
 import dev.ninetwofive.claimme.model.ClaimRole;
+import dev.ninetwofive.claimme.storage.sql.Migrations;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -78,10 +79,10 @@ abstract class ClaimRepositoryContract {
 
     @Test
     void initializeIsIdempotentAndRecordsVersion() {
-        assertEquals(1, get(repository.schemaVersion()));
+        assertEquals(Migrations.latestVersion(), get(repository.schemaVersion()));
         ClaimRepository second = openTracked();
         get(second.initialize());
-        assertEquals(1, get(second.schemaVersion()));
+        assertEquals(Migrations.latestVersion(), get(second.schemaVersion()));
     }
 
     @Test
@@ -93,7 +94,7 @@ abstract class ClaimRepositoryContract {
         ClaimSnapshot original = new ClaimSnapshot(id, owner, WORLD, "Base é中🏰", flags, true,
                 Instant.ofEpochMilli(1_700_000_000_123L),
                 Set.of(new ClaimChunk(WORLD, 0, 0), new ClaimChunk(WORLD, -1, 2147483647)),
-                Map.of(friend, ClaimRole.TRUSTED));
+                Map.of(friend, ClaimRole.TRUSTED), 1_700_000_500_000L, 1_700_000_400_000L);
         get(repository.save(original));
         assertEquals(List.of(original), get(repository.loadAll()));
     }

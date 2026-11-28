@@ -98,13 +98,19 @@ visuals:
   borders-off: '<prefix><gray>Claim borders hidden.</gray>'
 
 economy:
+  cannot-afford: '<prefix><red>Claiming a chunk costs <white><cost></white>, which you cannot afford.</red>'
+  claim-charged: '<prefix><gray>Paid <white><cost></white> for this chunk.</gray>'
+  refunded: '<prefix><gray>Refunded <white><cost></white>.</gray>'
   upkeep-charged: '<prefix><gray>Paid <white><cost></white> upkeep for <white><chunks></white> chunks.</gray>'
-  upkeep-failed: '<prefix><red>Upkeep of <white><cost></white> could not be paid. Your claim will be released in <white><days></white> days.</red>'
+  upkeep-failed: '<prefix><red>Upkeep of <white><cost></white> could not be paid. Your claims will be released in <white><days></white> days unless the next payment succeeds.</red>'
+  upkeep-released: '<prefix><red>Your claim <white><claim></white> was released because its upkeep was not paid.</red>'
 
 admin:
   import-started: '<prefix><gray>Importing claims from <white><source></white>...</gray>'
   import-finished: '<prefix><green>Imported <white><count></white> claims in <white><time>s</white>.</green>'
   import-failed: '<prefix><red>Import failed: <white><error></white></red>'
+  import-running: '<prefix><red>An import is already running.</red>'
+  import-details: '<prefix><gray><white><chunks></white> chunks claimed. Skipped: <white><overlapping></white> chunks already claimed, <white><fully_claimed></white> claims with no free chunks, <white><missing_world></white> claims in worlds that are not loaded, <white><too_large></white> claims over <white><limit></white> chunks, <white><unreadable></white> unreadable files. <white><subclaims></white> subdivisions were merged into their parent claims.</gray>'
 
 anchor:
   received: '<prefix><gray>You received a <gradient:#5ee7df:#b490ca>Claim Anchor</gradient>. Place it to claim your first chunk.</gray>'

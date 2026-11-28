@@ -5,6 +5,7 @@ import dev.ninetwofive.claimme.cache.ClaimCache.ChunkRemoval;
 import dev.ninetwofive.claimme.cache.ClaimCache.IndexResult;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
+import dev.ninetwofive.claimme.economy.EconomyService;
 import dev.ninetwofive.claimme.model.Claim;
 import dev.ninetwofive.claimme.model.ClaimChunk;
 import dev.ninetwofive.claimme.model.ClaimFlag;
@@ -17,6 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Statistic;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -37,6 +40,7 @@ public final class ClaimService {
     private final ClaimStorageService storage;
     private final ConfigManager config;
     private final ProtectionService protection;
+    private final EconomyService economy;
 
     /**
      * Creates the service.
@@ -45,13 +49,15 @@ public final class ClaimService {
      * @param storage    persistence
      * @param config     settings and messages
      * @param protection owner names and bypass checks
+     * @param economy    claim prices and refunds
      */
     public ClaimService(@NotNull ClaimCache cache, @NotNull ClaimStorageService storage, @NotNull ConfigManager config,
-                        @NotNull ProtectionService protection) {
+                        @NotNull ProtectionService protection, @NotNull EconomyService economy) {
         this.cache = Objects.requireNonNull(cache, "cache");
         this.storage = Objects.requireNonNull(storage, "storage");
         this.config = Objects.requireNonNull(config, "config");
         this.protection = Objects.requireNonNull(protection, "protection");
+        this.economy = Objects.requireNonNull(economy, "economy");
     }
 
     /**
@@ -138,8 +144,13 @@ public final class ClaimService {
         if (used >= max) {
             return ActionResult.fail("claim.limit-reached", Placeholder.unparsed("max", ClaimLimits.format(max)));
         }
+        double price = economy.chunkPrice();
+        if (!economy.canAfford(player, price)) {
+            return ActionResult.fail("economy.cannot-afford", Placeholder.unparsed("cost", economy.format(price)));
+        }
         Optional<Claim> adjacent = adjacentOwnClaim(playerId, chunk);
         Claim target;
+        boolean created = false;
         if (adjacent.isPresent()) {
             target = adjacent.get();
             IndexResult added = cache.addChunk(target, chunk);
@@ -161,6 +172,19 @@ public final class ClaimService {
                 cache.unregister(target);
                 return conflictResult(added);
             }
+            created = true;
+        }
+        if (!economy.charge(player, price)) {
+            // The balance changed between the check and the charge: undo the claim.
+            if (created) {
+                cache.unregister(target);
+            } else {
+                cache.removeChunk(target, chunk);
+            }
+            return ActionResult.fail("economy.cannot-afford", Placeholder.unparsed("cost", economy.format(price)));
+        }
+        if (price > 0) {
+            config.messages().send(player, "economy.claim-charged", Placeholder.unparsed("cost", economy.format(price)));
         }
         storage.save(target);
         return ActionResult.ok("claim.created", target,
@@ -192,6 +216,9 @@ public final class ClaimService {
             return ActionResult.fail("claim.would-split");
         }
         ChunkRemoval removal = storage.removeChunk(claim, chunk);
+        if (removal != ChunkRemoval.NOT_IN_CLAIM) {
+            refund(player, claim, 1);
+        }
         return switch (removal) {
             case REMOVED -> ActionResult.ok("claim.removed", claim, Placeholder.unparsed("claim", claim.name()));
             case CLAIM_DELETED -> ActionResult.ok("claim.deleted", claim, Placeholder.unparsed("claim", claim.name()));
@@ -210,8 +237,29 @@ public final class ClaimService {
         if (!canManage(player, claim)) {
             return ActionResult.fail("claim.not-owner", owner(claim));
         }
+        int chunks = claim.chunkCount();
         storage.delete(claim);
+        refund(player, claim, chunks);
         return ActionResult.ok("claim.deleted", claim, Placeholder.unparsed("claim", claim.name()));
+    }
+
+    /**
+     * Pays the claim's owner back part of the price of chunks they gave up. Admin claims are never
+     * refunded. The acting player is told if they are the owner.
+     */
+    private void refund(@NotNull Player actor, @NotNull Claim claim, int chunks) {
+        if (claim.isAdminClaim()) {
+            return;
+        }
+        double amount = economy.refundFor(chunks);
+        if (amount <= 0) {
+            return;
+        }
+        OfflinePlayer owner = actor.getUniqueId().equals(claim.ownerId())
+                ? actor : Bukkit.getOfflinePlayer(claim.ownerId());
+        if (economy.pay(owner, amount) && owner == actor) {
+            config.messages().send(actor, "economy.refunded", Placeholder.unparsed("cost", economy.format(amount)));
+        }
     }
 
     // ------------------------------------------------------------------ settings

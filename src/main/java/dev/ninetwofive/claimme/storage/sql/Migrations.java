@@ -67,8 +67,28 @@ public final class Migrations {
         }
     };
 
+    /** Version 2: upkeep bookkeeping on claims. */
+    static final Migration V2_UPKEEP = new Migration() {
+        @Override
+        public int version() {
+            return 2;
+        }
+
+        @Override
+        public @NotNull String description() {
+            return "Add upkeep_paid_at and upkeep_unpaid_since to claims";
+        }
+
+        @Override
+        public @NotNull List<String> statements(@NotNull SqlDialect dialect, @NotNull TableNames t) {
+            return List.of(
+                    "ALTER TABLE " + t.claims() + " ADD COLUMN upkeep_paid_at BIGINT NOT NULL DEFAULT 0",
+                    "ALTER TABLE " + t.claims() + " ADD COLUMN upkeep_unpaid_since BIGINT NOT NULL DEFAULT 0");
+        }
+    };
+
     /** All migrations, oldest first. */
-    public static final List<Migration> ALL = List.of(V1_INITIAL_SCHEMA);
+    public static final List<Migration> ALL = List.of(V1_INITIAL_SCHEMA, V2_UPKEEP);
 
     private Migrations() {
     }

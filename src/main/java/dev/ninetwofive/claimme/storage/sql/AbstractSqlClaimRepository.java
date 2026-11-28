@@ -52,7 +52,8 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
 
     private static final long SHUTDOWN_TIMEOUT_SECONDS = 30L;
     private static final String[] CLAIM_COLUMNS = {
-            "id", "owner_id", "world_id", "name", "flags", "admin_claim", "created_at", "updated_at"};
+            "id", "owner_id", "world_id", "name", "flags", "admin_claim", "created_at", "updated_at",
+            "upkeep_paid_at", "upkeep_unpaid_since"};
     private static final String[] CHUNK_COLUMNS = {"world_id", "chunk_x", "chunk_z", "claim_id"};
 
     protected final Logger logger;
@@ -81,7 +82,8 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
         this.tables = Objects.requireNonNull(tables, "tables");
         this.migrator = new SchemaMigrator(dialect, tables, Migrations.ALL, logger);
         this.upsertClaimSql = dialect.upsert(tables.claims(), CLAIM_COLUMNS, new String[] {"id"},
-                new String[] {"owner_id", "name", "flags", "admin_claim", "updated_at"});
+                new String[] {"owner_id", "name", "flags", "admin_claim", "updated_at", "upkeep_paid_at",
+                        "upkeep_unpaid_since"});
         this.upsertChunkSql = dialect.upsert(tables.chunks(), CHUNK_COLUMNS,
                 new String[] {"world_id", "chunk_x", "chunk_z"}, new String[] {"claim_id"});
         try {
@@ -184,6 +186,8 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
                 claimRows.setBoolean(6, claim.adminClaim());
                 claimRows.setLong(7, claim.createdAt().toEpochMilli());
                 claimRows.setLong(8, now);
+                claimRows.setLong(9, claim.upkeepPaidAt());
+                claimRows.setLong(10, claim.upkeepUnpaidSince());
                 claimRows.addBatch();
             }
             claimRows.executeBatch();
@@ -238,7 +242,7 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
     private @NotNull List<ClaimSnapshot> loadAllNow(@NotNull Connection connection) throws SQLException {
         Map<UUID, ClaimRow> claims = new LinkedHashMap<>();
         try (PreparedStatement statement = connection.prepareStatement("SELECT id, owner_id, world_id, name, flags, "
-                + "admin_claim, created_at FROM " + tables.claims());
+                + "admin_claim, created_at, upkeep_paid_at, upkeep_unpaid_since FROM " + tables.claims());
              ResultSet rows = statement.executeQuery()) {
             while (rows.next()) {
                 UUID id = parseUuid(rows.getString("id"), tables.claims() + ".id");
@@ -249,7 +253,8 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
                 }
                 claims.put(id, new ClaimRow(id, owner, world, Objects.requireNonNullElse(rows.getString("name"), ""),
                         rows.getInt("flags"), rows.getBoolean("admin_claim"),
-                        Instant.ofEpochMilli(rows.getLong("created_at"))));
+                        Instant.ofEpochMilli(rows.getLong("created_at")),
+                        rows.getLong("upkeep_paid_at"), rows.getLong("upkeep_unpaid_since")));
             }
         }
         Map<UUID, Set<ClaimChunk>> chunks = new HashMap<>();
@@ -295,7 +300,7 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
         for (ClaimRow row : claims.values()) {
             result.add(new ClaimSnapshot(row.id(), row.ownerId(), row.worldId(), row.name(), row.flags(),
                     row.admin(), row.createdAt(), chunks.getOrDefault(row.id(), Set.of()),
-                    members.getOrDefault(row.id(), Map.of())));
+                    members.getOrDefault(row.id(), Map.of()), row.upkeepPaidAt(), row.upkeepUnpaidSince()));
         }
         return result;
     }
@@ -393,6 +398,7 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
 
     /** A claim row before its chunks and members are attached. */
     private record ClaimRow(@NotNull UUID id, @NotNull UUID ownerId, @NotNull UUID worldId, @NotNull String name,
-                            int flags, boolean admin, @NotNull Instant createdAt) {
+                            int flags, boolean admin, @NotNull Instant createdAt, long upkeepPaidAt,
+                            long upkeepUnpaidSince) {
     }
 }
