@@ -32,6 +32,7 @@ public final class ChunkMapMenu extends Menu {
 
     private static final int SLOT_INFO = 45;
     private static final int SLOT_SETTINGS = 47;
+    private static final int SLOT_BORDERS = 48;
     private static final int SLOT_COMPASS = 49;
     private static final int SLOT_TRUST = 51;
     private static final int SLOT_CLOSE = 53;
@@ -83,6 +84,17 @@ public final class ChunkMapMenu extends Menu {
         button(SLOT_COMPASS, Items.item(Material.COMPASS, messages.component("gui.chunk-map.compass.name", direction),
                 messages.lines("gui.chunk-map.compass.lore", direction)), click -> {
             clickSound();
+            refresh();
+        });
+
+        boolean bordersOn = context.borders().isToggled(viewer);
+        TagResolver borderState = Placeholder.component("state",
+                messages.component(bordersOn ? "flags.state-on" : "flags.state-off"));
+        button(SLOT_BORDERS, Items.item(Material.ENDER_EYE, messages.component("gui.chunk-map.borders.name", borderState),
+                messages.lines("gui.chunk-map.borders.lore", borderState), bordersOn), click -> {
+            clickSound();
+            boolean on = context.borders().toggle(viewer);
+            messages.send(viewer, on ? "visuals.borders-on" : "visuals.borders-off");
             refresh();
         });
 
@@ -145,6 +157,7 @@ public final class ChunkMapMenu extends Menu {
     private void apply(@NotNull ActionResult result) {
         if (result.success()) {
             clickSound();
+            context.borders().flash(viewer);
         } else {
             failSound();
         }

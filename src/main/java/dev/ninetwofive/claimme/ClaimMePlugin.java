@@ -10,6 +10,7 @@ import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
 import dev.ninetwofive.claimme.gui.MenuContext;
 import dev.ninetwofive.claimme.gui.MenuListener;
+import dev.ninetwofive.claimme.listener.BorderListener;
 import dev.ninetwofive.claimme.listener.ClaimItemListener;
 import dev.ninetwofive.claimme.listener.ProtectionListeners;
 import dev.ninetwofive.claimme.protection.ProtectionService;
@@ -18,6 +19,7 @@ import dev.ninetwofive.claimme.storage.ClaimRepositories;
 import dev.ninetwofive.claimme.storage.ClaimRepository;
 import dev.ninetwofive.claimme.storage.ClaimStorageService;
 import dev.ninetwofive.claimme.storage.StorageException;
+import dev.ninetwofive.claimme.visual.BorderVisualizer;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -41,6 +43,7 @@ public final class ClaimMePlugin extends JavaPlugin {
     private @Nullable ConfigManager configManager;
     private @Nullable ClaimCache claimCache;
     private @Nullable ClaimStorageService storage;
+    private @Nullable BorderVisualizer borders;
 
     @Override
     public void onEnable() {
@@ -76,8 +79,13 @@ public final class ClaimMePlugin extends JavaPlugin {
         ProtectionService protection = new ProtectionService(cache, config);
         ProtectionListeners.registerAll(this, protection, config);
         ClaimStorageService storageService = Objects.requireNonNull(this.storage, "storage");
+        BorderVisualizer visualizer = new BorderVisualizer(cache, config, taskScheduler,
+                getServer().getPluginManager().isPluginEnabled("packetevents"), getLogger());
+        this.borders = visualizer;
         MenuContext menus = new MenuContext(new ClaimService(cache, storageService, config, protection), config,
-                taskScheduler);
+                taskScheduler, visualizer);
+        getServer().getPluginManager().registerEvents(
+                new BorderListener(visualizer, () -> config.settings().claimTool().material()), this);
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         getServer().getPluginManager().registerEvents(new ClaimItemListener(menus, new ClaimAnchors(this)), this);
         registerCommands(taskScheduler, config, menus);
@@ -88,6 +96,11 @@ public final class ClaimMePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        BorderVisualizer visualizer = this.borders;
+        if (visualizer != null) {
+            visualizer.shutdown(getServer().getOnlinePlayers());
+        }
+        this.borders = null;
         ClaimStorageService service = this.storage;
         if (service != null) {
             service.shutdown(SHUTDOWN_DB_TIMEOUT);

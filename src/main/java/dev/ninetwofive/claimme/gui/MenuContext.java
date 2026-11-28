@@ -4,6 +4,7 @@ import dev.ninetwofive.claimme.claim.ClaimService;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.MessageService;
 import dev.ninetwofive.claimme.scheduler.TaskScheduler;
+import dev.ninetwofive.claimme.visual.BorderVisualizer;
 import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 
@@ -15,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
  * @param scheduler the platform scheduler, used to open menus on the viewer's thread
  */
 public record MenuContext(@NotNull ClaimService claims, @NotNull ConfigManager config,
-                          @NotNull TaskScheduler scheduler) {
+                          @NotNull TaskScheduler scheduler, @NotNull BorderVisualizer borders) {
 
     /**
      * Validates the record.
@@ -24,6 +25,7 @@ public record MenuContext(@NotNull ClaimService claims, @NotNull ConfigManager c
         Objects.requireNonNull(claims, "claims");
         Objects.requireNonNull(config, "config");
         Objects.requireNonNull(scheduler, "scheduler");
+        Objects.requireNonNull(borders, "borders");
     }
 
     /**

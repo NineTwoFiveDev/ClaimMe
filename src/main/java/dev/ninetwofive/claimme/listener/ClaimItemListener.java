@@ -128,6 +128,7 @@ public final class ClaimItemListener implements Listener {
             return;
         }
         anchors.markPlaced(block);
+        menus.borders().flash(player);
         claims.report(player, result.success() ? result : ActionResult.ok("anchor.placed", claim));
     }
 

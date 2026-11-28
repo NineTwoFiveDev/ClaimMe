@@ -3,7 +3,9 @@ package dev.ninetwofive.claimme.command;
 import dev.ninetwofive.claimme.gui.ChunkMapMenu;
 import dev.ninetwofive.claimme.gui.MenuContext;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -15,6 +17,9 @@ import org.jetbrains.annotations.NotNull;
  * command, for people who prefer typing to holding the claim tool.
  */
 public final class ClaimCommand implements TabExecutor {
+
+    /** Subcommand spellings that toggle claim borders. */
+    private static final Set<String> BORDER_WORDS = Set.of("borders", "border", "show");
 
     private final MenuContext menus;
 
@@ -34,13 +39,27 @@ public final class ClaimCommand implements TabExecutor {
             menus.messages().send(sender, "general.players-only");
             return true;
         }
-        new ChunkMapMenu(menus, player).open();
+        if (args.length == 0) {
+            new ChunkMapMenu(menus, player).open();
+            return true;
+        }
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        if (BORDER_WORDS.contains(sub)) {
+            boolean on = menus.borders().toggle(player);
+            menus.messages().send(player, on ? "visuals.borders-on" : "visuals.borders-off");
+            return true;
+        }
+        menus.messages().send(player, "general.claim-usage");
         return true;
     }
 
     @Override
     public @NotNull List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                                @NotNull String label, @NotNull String[] args) {
-        return List.of();
+        if (args.length != 1) {
+            return List.of();
+        }
+        String typed = args[0].toLowerCase(Locale.ROOT);
+        return "borders".startsWith(typed) ? List.of("borders") : List.of();
     }
 }

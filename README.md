@@ -24,7 +24,7 @@ MySQL or MariaDB database they may create and drop `cmtest_` tables in.
 
 ## Project layout
 
-Phases 1 to 5 exist now. The rest show where later phases will go.
+Phases 1 to 6 exist now. The rest show where later phases will go.
 
 ```
 ClaimMe/
@@ -56,7 +56,7 @@ ClaimMe/
         │   ├── MessageService.java  MiniMessage rendering with <prefix>
         │   └── ConfigException.java
         ├── command/
-        │   ├── ClaimCommand.java       /claim opens the map
+        │   ├── ClaimCommand.java       /claim opens the map, /claim borders toggles borders
         │   └── ClaimAdminCommand.java  /claimadmin reload|version
         ├── model/                   Phase 2: domain model, no Bukkit state
         │   ├── Claim.java           Thread-safe claim: chunks, members, flag bit mask, dirty tracking
@@ -90,7 +90,8 @@ ClaimMe/
         │   ├── EntityProtectionListener.java      PvP, pets, villagers, potions, explosion damage
         │   ├── EnvironmentProtectionListener.java Pistons, liquids, explosions, fire, griefing, spawns
         │   ├── ClaimNotificationListener.java     Entry/exit ActionBar
-        │   └── ClaimItemListener.java             Claim tool, Claim Anchor, first-join anchor
+        │   ├── ClaimItemListener.java             Claim tool, Claim Anchor, first-join anchor
+        │   └── BorderListener.java                Shows borders when the claim tool is taken in hand
         ├── claim/                   Phase 5: player-facing claim actions
         │   ├── ClaimService.java    Claim/unclaim, limits, buffer, adjacency, flags, trust
         │   ├── ClaimLimits.java     Chunk and claim allowances (play time, permissions)
@@ -103,7 +104,12 @@ ClaimMe/
         │   ├── ClaimSettingsMenu.java  Flag toggles, delete
         │   ├── TrustManagerMenu.java, PlayerPickerMenu.java
         │   └── ConfirmMenu.java
-        ├── visual/                  Phase 6: BorderVisualizer (PacketEvents / Display fallback)
+        ├── visual/                  Phase 6: claim borders
+        │   ├── BorderVisualizer.java   Per-player sessions: toggle, tool hold, flash
+        │   ├── BorderGeometry.java     Claim edges around a player, merged, unit-tested
+        │   ├── PacketBorderRenderer.java   Glowing client-side block display walls (PacketEvents)
+        │   ├── ParticleBorderRenderer.java Dust particle fallback
+        │   └── BorderEdge.java, BorderRelation.java, BorderRenderer.java
         ├── economy/                 Phase 7: Vault upkeep, expiration task
         └── migration/               Phase 7: GriefPrevention importer
 ```

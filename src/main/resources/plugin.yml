@@ -18,8 +18,8 @@ softdepend:
 
 commands:
   claim:
-    description: Opens the claim map.
-    usage: /<command>
+    description: Opens the claim map, or toggles claim borders.
+    usage: /<command> [borders]
     aliases: [claims, land]
     permission: claimme.use
   claimadmin:

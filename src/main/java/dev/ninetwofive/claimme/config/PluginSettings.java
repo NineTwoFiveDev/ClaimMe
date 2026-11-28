@@ -2,6 +2,7 @@ package dev.ninetwofive.claimme.config;
 
 import dev.dejvokep.boostedyaml.block.implementation.Section;
 import dev.ninetwofive.claimme.model.ClaimFlag;
+import dev.ninetwofive.claimme.visual.BorderRelation;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -93,13 +94,19 @@ public record PluginSettings(
                         r.stringList("claim-anchor.lore", List.of()),
                         r.bool("claim-anchor.give-on-first-join", true)),
                 new Visuals(
-                        r.enumValue("visuals.border-mode", BorderMode.PACKET, BorderMode::valueOf),
+                        r.enumValue("visuals.border-mode", BorderMode.PACKET, BorderMode::parse),
                         r.intBetween("visuals.duration-seconds", 10, 1, 600),
-                        r.intBetween("visuals.render-distance", 48, 8, 256),
+                        r.intBetween("visuals.render-distance", 48, 8, 128),
+                        r.intBetween("visuals.refresh-ticks", 10, 2, 100),
+                        r.doubleBetween("visuals.wall-height", 3.0, 0.25, 16.0),
                         r.color("visuals.colors.own", TextColor.color(0x55FF55)),
                         r.color("visuals.colors.trusted", TextColor.color(0x55FFFF)),
                         r.color("visuals.colors.other", TextColor.color(0xFF5555)),
-                        r.color("visuals.colors.admin", TextColor.color(0xFFAA00))),
+                        r.color("visuals.colors.admin", TextColor.color(0xFFAA00)),
+                        r.material("visuals.blocks.own", Material.LIME_STAINED_GLASS),
+                        r.material("visuals.blocks.trusted", Material.LIGHT_BLUE_STAINED_GLASS),
+                        r.material("visuals.blocks.other", Material.RED_STAINED_GLASS),
+                        r.material("visuals.blocks.admin", Material.ORANGE_STAINED_GLASS)),
                 new Notifications(
                         r.bool("notifications.entry-exit-actionbar", true),
                         r.bool("notifications.entry-title", false)),
@@ -141,10 +148,21 @@ public record PluginSettings(
 
     /** How claim borders are drawn. */
     public enum BorderMode {
-        /** Client-side packets via PacketEvents; falls back to {@link #DISPLAY} if it is not installed. */
+        /** Glowing client-side block display walls via PacketEvents; falls back to {@link #PARTICLE}. */
         PACKET,
-        /** Vanilla Display entities shown only to the viewing player. */
-        DISPLAY
+        /** Coloured dust particles sent only to the viewer; needs no other plugin. */
+        PARTICLE;
+
+        /**
+         * Parses a mode, accepting {@code display} (the name used by early builds) as {@link #PARTICLE}.
+         *
+         * @param name the upper-case name
+         * @return the mode
+         * @throws IllegalArgumentException if unknown
+         */
+        public static @NotNull BorderMode parse(@NotNull String name) {
+            return "DISPLAY".equals(name) ? PARTICLE : valueOf(name);
+        }
     }
 
     /**
@@ -246,17 +264,56 @@ public record PluginSettings(
     /**
      * Border rendering.
      *
-     * @param borderMode      packet or display
-     * @param durationSeconds how long borders stay visible
+     * @param borderMode      packet or particle
+     * @param durationSeconds how long borders stay visible after a flash or after the tool is put away
      * @param renderDistance  maximum render distance in blocks
+     * @param refreshTicks    ticks between border refreshes
+     * @param wallHeight      wall height in blocks
      * @param ownColor        colour for the viewer's own claims
      * @param trustedColor    colour for claims the viewer is trusted in
      * @param otherColor      colour for other players' claims
      * @param adminColor      colour for admin claims
+     * @param ownBlock        wall block for the viewer's own claims
+     * @param trustedBlock    wall block for trusted claims
+     * @param otherBlock      wall block for other players' claims
+     * @param adminBlock      wall block for admin claims
      */
     public record Visuals(@NotNull BorderMode borderMode, int durationSeconds, int renderDistance,
+                          int refreshTicks, double wallHeight,
                           @NotNull TextColor ownColor, @NotNull TextColor trustedColor,
-                          @NotNull TextColor otherColor, @NotNull TextColor adminColor) {
+                          @NotNull TextColor otherColor, @NotNull TextColor adminColor,
+                          @NotNull Material ownBlock, @NotNull Material trustedBlock,
+                          @NotNull Material otherBlock, @NotNull Material adminBlock) {
+
+        /**
+         * Returns the glow colour for a relation.
+         *
+         * @param relation the viewer's relation to the claim
+         * @return the colour
+         */
+        public @NotNull TextColor color(@NotNull BorderRelation relation) {
+            return switch (relation) {
+                case OWN -> ownColor;
+                case TRUSTED -> trustedColor;
+                case OTHER -> otherColor;
+                case ADMIN -> adminColor;
+            };
+        }
+
+        /**
+         * Returns the wall block for a relation.
+         *
+         * @param relation the viewer's relation to the claim
+         * @return the block material
+         */
+        public @NotNull Material material(@NotNull BorderRelation relation) {
+            return switch (relation) {
+                case OWN -> ownBlock;
+                case TRUSTED -> trustedBlock;
+                case OTHER -> otherBlock;
+                case ADMIN -> adminBlock;
+            };
+        }
     }
 
     /**

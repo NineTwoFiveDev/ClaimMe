@@ -6,7 +6,7 @@
 # This file updates itself when the plugin updates: new options are added,
 # your values and comments are kept. Do not edit config-version.
 
-config-version: 2
+config-version: 3
 
 # Enables verbose logging. Leave off in production.
 debug: false
@@ -60,7 +60,7 @@ claims:
   require-adjacent-chunks: true
 
 claim-tool:
-  # Holding this item shows claim borders. Right-click a chunk to open the chunk map.
+  # Holding this item shows claim borders. Right-click with it to open the chunk map.
   material: GOLDEN_SHOVEL
 
 claim-anchor:
@@ -76,19 +76,32 @@ claim-anchor:
   give-on-first-join: true
 
 visuals:
-  # packet (PacketEvents, client-side) or display (vanilla Display entities, no extra plugin).
-  # packet falls back to display automatically if PacketEvents is not installed.
+  # packet: glowing walls that exist only on the viewer's client (needs PacketEvents).
+  # particle: coloured dust particles, no extra plugin needed.
+  # packet falls back to particle automatically if PacketEvents is not installed.
   border-mode: packet
-  # Seconds borders stay visible after the toggle or after the claim tool is put away.
+  # Borders show while a player holds the claim tool, after claiming or unclaiming, and while
+  # toggled on with /claim borders or the map button. This is how long they stay after the tool is
+  # put away or after a claim change.
   duration-seconds: 10
-  # Maximum distance, in blocks, at which border segments are rendered.
+  # Maximum distance, in blocks, at which border walls are drawn (8 - 128).
   render-distance: 48
+  # Ticks between border updates (20 ticks = 1 second). Lower follows the player more smoothly.
+  refresh-ticks: 10
+  # Height of the border walls in blocks, starting one block below the player's feet.
+  wall-height: 3
   # Glow colours (hex) for each relationship to the claim.
   colors:
     own: '#55FF55'
     trusted: '#55FFFF'
     other: '#FF5555'
     admin: '#FFAA00'
+  # Blocks the packet walls are made of. Any block works; stained glass keeps them see-through.
+  blocks:
+    own: LIME_STAINED_GLASS
+    trusted: LIGHT_BLUE_STAINED_GLASS
+    other: RED_STAINED_GLASS
+    admin: ORANGE_STAINED_GLASS
 
 notifications:
   # Show an ActionBar message when entering or leaving a claim.

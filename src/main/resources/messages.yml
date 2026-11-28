@@ -3,13 +3,14 @@
 # Leave a message empty ('') to stop it from being sent.
 # Do not edit config-version.
 
-config-version: 4
+config-version: 5
 
 prefix: '<dark_gray>[<gradient:#5ee7df:#b490ca>ClaimMe</gradient>]</dark_gray> '
 
 general:
   no-permission: '<prefix><red>You do not have permission to do that.</red>'
   players-only: '<prefix><red>Only players can use this command.</red>'
+  claim-usage: '<prefix><gray>Use <white>/claim</white> to open the map, or <white>/claim borders</white> to show claim borders.</gray>'
   unknown-subcommand: '<prefix><red>Unknown subcommand. Usage: <white><usage></white></red>'
   reload-success: '<prefix><green>Configuration and messages reloaded in <white><time>ms</white>.</green>'
   reload-failed: '<prefix><red>Reload failed: <white><error></white>. Check the console.</red>'
@@ -158,6 +159,13 @@ gui:
       lore:
         - '<gray>Chunks: <white><used></white>/<white><max></white></gray>'
         - '<gray>Claims: <white><claims></white>/<white><max_claims></white></gray>'
+    borders:
+      name: '<light_purple>Claim borders: <state></light_purple>'
+      lore:
+        - '<gray>Show glowing walls around claims nearby.</gray>'
+        - '<gray>Holding the claim tool shows them too.</gray>'
+        - ''
+        - '<yellow>Click to toggle</yellow>'
     compass:
       name: '<yellow>Facing <direction></yellow>'
       lore:
