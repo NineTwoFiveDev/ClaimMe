@@ -1,0 +1,145 @@
+# ┌──────────────────────────────────────────────────────────────┐
+# │                         ClaimMe                              │
+# │   Zero-command land claiming for Paper, Purpur and Folia.    │
+# └──────────────────────────────────────────────────────────────┘
+#
+# This file updates itself when the plugin updates: new options are added,
+# your values and comments are kept. Do not edit config-version.
+
+config-version: 1
+
+# Enables verbose logging. Leave off in production.
+debug: false
+
+# Locale used for number and date formatting in messages (IETF tag, e.g. en-US, de-DE).
+locale: en-US
+
+storage:
+  # sqlite (zero configuration, single server) or mysql (MySQL / MariaDB, required for networks).
+  type: sqlite
+  sqlite:
+    # File name inside the plugin folder.
+    file: claims.db
+  mysql:
+    host: localhost
+    port: 3306
+    database: claimme
+    username: claimme
+    password: change-me
+    # Prepended to every table name, so several servers can share one database.
+    table-prefix: claimme_
+    # Extra JDBC URL properties.
+    properties:
+      useSSL: false
+      characterEncoding: utf8
+  pool:
+    # HikariCP connection pool settings. SQLite always uses a single connection.
+    maximum-pool-size: 10
+    minimum-idle: 2
+    connection-timeout-ms: 10000
+    max-lifetime-ms: 1800000
+    idle-timeout-ms: 600000
+
+claims:
+  # Worlds where claiming is disabled. Protection still applies to claims that already exist.
+  disabled-worlds:
+    - world_the_end
+  # Chunks a new player may claim before earning more.
+  starting-chunks: 4
+  # Extra claimable chunks earned per hour of play time.
+  chunks-per-hour-played: 1
+  # Hard limit on chunks per player (0 = unlimited). Permission claimme.chunks.<n> overrides it.
+  max-chunks-per-player: 64
+  # Maximum number of separate claims per player (0 = unlimited).
+  max-claims-per-player: 5
+  # Chunks of unclaimed space required between claims of different owners (0 = may touch).
+  buffer-chunks: 0
+  # Claims must be one connected area of chunks.
+  require-adjacent-chunks: true
+
+claim-tool:
+  # Holding this item shows claim borders. Right-click a chunk to open the chunk map.
+  material: GOLDEN_SHOVEL
+
+claim-anchor:
+  # The placeable block that creates a claim in its chunk and opens its menu when used.
+  enabled: true
+  material: LODESTONE
+  # MiniMessage display name and lore of the anchor item.
+  name: '<gradient:#5ee7df:#b490ca><bold>Claim Anchor</bold></gradient>'
+  lore:
+    - '<gray>Place to claim this chunk.</gray>'
+    - '<gray>Right-click to manage your claim.</gray>'
+  # Give one anchor to every player on first join.
+  give-on-first-join: true
+
+visuals:
+  # packet (PacketEvents, client-side) or display (vanilla Display entities, no extra plugin).
+  # packet falls back to display automatically if PacketEvents is not installed.
+  border-mode: packet
+  # Seconds borders stay visible after the toggle or after the claim tool is put away.
+  duration-seconds: 10
+  # Maximum distance, in blocks, at which border segments are rendered.
+  render-distance: 48
+  # Glow colours (hex) for each relationship to the claim.
+  colors:
+    own: '#55FF55'
+    trusted: '#55FFFF'
+    other: '#FF5555'
+    admin: '#FFAA00'
+
+notifications:
+  # Show an ActionBar message when entering or leaving a claim.
+  entry-exit-actionbar: true
+  # Show a title instead of an ActionBar on entry.
+  entry-title: false
+
+protection:
+  # Default flag values for new claims. Owners can toggle them in the claim settings menu.
+  default-flags:
+    pvp: false
+    mob-spawning: true
+    mob-griefing: false
+    explosions: false
+    fire-spread: false
+    liquid-flow-in: false
+    piston-push-in: false
+    visitor-containers: false
+    visitor-interact: false
+    visitor-pet-damage: false
+    villager-trading: true
+  # Protect claims from TNT, creepers and withers regardless of the explosions flag.
+  force-explosion-protection: false
+
+economy:
+  # Requires Vault and an economy plugin.
+  enabled: false
+  # Cost per chunk claimed. 0 makes claiming free.
+  cost-per-chunk: 100.0
+  # Refunded share (0.0 - 1.0) when a chunk is unclaimed.
+  refund-ratio: 0.5
+  upkeep:
+    enabled: false
+    # Charged per chunk, per interval.
+    cost-per-chunk: 5.0
+    interval-hours: 24
+    # Days of unpaid upkeep before the claim is released.
+    grace-days: 3
+
+expiration:
+  # Release claims whose owner has not logged in for this many days (0 = never).
+  inactive-days: 60
+  # How often the expiration check runs.
+  check-interval-minutes: 60
+
+gui:
+  # Play click sounds in menus.
+  sounds: true
+  chunk-map:
+    # Rotate the 9x5 chunk map so "up" is the direction the player faces.
+    follow-player-facing: true
+
+hooks:
+  placeholderapi: true
+  bluemap: true
+  dynmap: true

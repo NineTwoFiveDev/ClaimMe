@@ -1,0 +1,67 @@
+# ClaimMe messages, written in MiniMessage: https://docs.advntr.dev/minimessage/format.html
+# <prefix> is replaced with the prefix below in every message.
+# Leave a message empty ('') to stop it from being sent.
+# Do not edit config-version.
+
+config-version: 1
+
+prefix: '<dark_gray>[<gradient:#5ee7df:#b490ca>ClaimMe</gradient>]</dark_gray> '
+
+general:
+  no-permission: '<prefix><red>You do not have permission to do that.</red>'
+  players-only: '<prefix><red>Only players can use this command.</red>'
+  unknown-subcommand: '<prefix><red>Unknown subcommand. Usage: <white><usage></white></red>'
+  reload-success: '<prefix><green>Configuration and messages reloaded in <white><time>ms</white>.</green>'
+  reload-failed: '<prefix><red>Reload failed: <white><error></white>. Check the console.</red>'
+  version: '<prefix><gray>Running <white>ClaimMe <version></white> on <white><platform></white>.</gray>'
+
+claim:
+  created: '<prefix><green>You claimed this chunk. <gray>(<used>/<max> chunks)</gray></green>'
+  removed: '<prefix><yellow>You unclaimed this chunk.</yellow>'
+  already-claimed: '<prefix><red>This chunk belongs to <white><owner></white>.</red>'
+  already-yours: '<prefix><yellow>You already own this chunk.</yellow>'
+  limit-reached: '<prefix><red>You have reached your limit of <white><max></white> chunks.</red>'
+  claim-limit-reached: '<prefix><red>You already have the maximum of <white><max></white> claims.</red>'
+  not-adjacent: '<prefix><red>New chunks must touch your existing claim.</red>'
+  too-close: '<prefix><red>This is too close to another player''s claim.</red>'
+  world-disabled: '<prefix><red>Claiming is disabled in this world.</red>'
+  not-enough-money: '<prefix><red>Claiming costs <white><cost></white>, but you only have <white><balance></white>.</red>'
+  charged: '<prefix><gray>Charged <white><cost></white> for this claim.</gray>'
+
+protection:
+  denied-build: '<red>You cannot build in <white><owner></white>''s claim.</red>'
+  denied-break: '<red>You cannot break blocks in <white><owner></white>''s claim.</red>'
+  denied-container: '<red>You cannot open containers in <white><owner></white>''s claim.</red>'
+  denied-interact: '<red>You cannot use that in <white><owner></white>''s claim.</red>'
+  denied-damage: '<red>You cannot harm that in <white><owner></white>''s claim.</red>'
+  denied-pvp: '<red>PvP is disabled in this claim.</red>'
+
+notifications:
+  enter-claim: '<gray>Entering <white><owner></white>''s claim</gray>'
+  enter-own-claim: '<green>Entering your claim</green>'
+  leave-claim: '<gray>Leaving <white><owner></white>''s claim</gray>'
+  enter-wilderness: '<dark_gray>Wilderness</dark_gray>'
+
+trust:
+  added: '<prefix><green><white><player></white> is now <white><role></white> in your claim.</green>'
+  removed: '<prefix><yellow><white><player></white> is no longer trusted in your claim.</yellow>'
+  self: '<prefix><red>You cannot change your own role.</red>'
+  unknown-player: '<prefix><red>No player named <white><player></white> has joined this server.</red>'
+
+flags:
+  toggled: '<prefix><gray>Flag <white><flag></white> is now <state>.</gray>'
+  state-on: '<green>on</green>'
+  state-off: '<red>off</red>'
+
+visuals:
+  borders-on: '<prefix><green>Claim borders shown.</green>'
+  borders-off: '<prefix><gray>Claim borders hidden.</gray>'
+
+economy:
+  upkeep-charged: '<prefix><gray>Paid <white><cost></white> upkeep for <white><chunks></white> chunks.</gray>'
+  upkeep-failed: '<prefix><red>Upkeep of <white><cost></white> could not be paid. Your claim will be released in <white><days></white> days.</red>'
+
+admin:
+  import-started: '<prefix><gray>Importing claims from <white><source></white>...</gray>'
+  import-finished: '<prefix><green>Imported <white><count></white> claims in <white><time>s</white>.</green>'
+  import-failed: '<prefix><red>Import failed: <white><error></white></red>'

@@ -1,0 +1,40 @@
+name: ClaimMe
+version: '${version}'
+main: dev.ninetwofive.claimme.ClaimMePlugin
+api-version: '1.21.4'
+description: Zero-command land claiming with chest GUIs, client-side borders and full Folia support.
+authors: [NineTwoFiveDev]
+website: https://github.com/NineTwoFiveDev/ClaimMe
+# Required for Folia to load the plugin. Every task goes through dev.ninetwofive.claimme.scheduler.TaskScheduler.
+folia-supported: true
+load: POSTWORLD
+softdepend:
+  - Vault
+  - PlaceholderAPI
+  - packetevents
+  - BlueMap
+  - dynmap
+  - GriefPrevention
+
+commands:
+  claimadmin:
+    description: ClaimMe administration commands.
+    usage: /<command> <reload|version>
+    aliases: [cadmin]
+    permission: claimme.admin
+
+permissions:
+  claimme.use:
+    description: Allows creating and managing your own claims.
+    default: true
+  claimme.admin:
+    description: Grants access to /claimadmin.
+    default: op
+    children:
+      claimme.admin.reload: true
+  claimme.admin.reload:
+    description: Allows reloading config.yml and messages.yml.
+    default: op
+  claimme.bypass:
+    description: Ignores claim protection everywhere.
+    default: false
