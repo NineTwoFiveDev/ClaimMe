@@ -9,6 +9,7 @@ import dev.dejvokep.boostedyaml.settings.updater.UpdaterSettings;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 import java.util.Objects;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
@@ -26,7 +27,30 @@ public final class YamlConfigFile {
     /** The key in every ClaimMe YAML file that tracks its schema version for the auto-updater. */
     public static final String VERSION_KEY = "config-version";
 
+    /**
+     * Keys renamed between versions, per file: target version, then old route to new route. The updater
+     * moves the server owner's value to the new key when it upgrades a file past that version, so a rename
+     * never resets a setting.
+     */
+    static final Map<String, Map<String, Map<String, String>>> RELOCATIONS = Map.of(
+            "config.yml", Map.of(
+                    "4", Map.of("claims.chunks-per-hour-played", "claims.chunks-per-interval")));
+
     private YamlConfigFile() {
+    }
+
+    /**
+     * Returns the updater settings for a file, with its key relocations.
+     *
+     * @param fileName the file name
+     * @return the settings
+     */
+    static @NotNull UpdaterSettings updaterSettings(@NotNull String fileName) {
+        return UpdaterSettings.builder()
+                .setVersioning(new BasicVersioning(VERSION_KEY))
+                .setKeepAll(true)
+                .addRelocations(RELOCATIONS.getOrDefault(fileName, Map.of()), '.')
+                .build();
     }
 
     /**
@@ -53,10 +77,7 @@ public final class YamlConfigFile {
                     GeneralSettings.builder().setUseDefaults(true).build(),
                     LoaderSettings.builder().setAutoUpdate(true).build(),
                     DumperSettings.DEFAULT,
-                    UpdaterSettings.builder()
-                            .setVersioning(new BasicVersioning(VERSION_KEY))
-                            .setKeepAll(true)
-                            .build());
+                    updaterSettings(fileName));
         } catch (IOException | RuntimeException e) {
             throw new ConfigException("Could not load " + fileName + ": " + e.getMessage(), e);
         }

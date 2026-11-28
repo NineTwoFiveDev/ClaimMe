@@ -81,7 +81,8 @@ public record PluginSettings(
                 new Claims(
                         Set.copyOf(r.stringList("claims.disabled-worlds", List.of())),
                         r.intAtLeast("claims.starting-chunks", 4, 0),
-                        r.intAtLeast("claims.chunks-per-hour-played", 1, 0),
+                        r.intAtLeast("claims.chunks-per-interval", 1, 0),
+                        r.intBetween("claims.earn-interval-minutes", 60, 1, 525_600),
                         r.intAtLeast("claims.max-chunks-per-player", 64, 0),
                         r.intAtLeast("claims.max-claims-per-player", 5, 0),
                         r.intAtLeast("claims.buffer-chunks", 0, 0),
@@ -208,13 +209,15 @@ public record PluginSettings(
      *
      * @param disabledWorlds        worlds where new claims cannot be made
      * @param startingChunks        chunks a new player may claim
-     * @param chunksPerHourPlayed   chunks earned per hour of play
+     * @param chunksPerInterval     chunks earned per interval of play
+     * @param earnIntervalMinutes   minutes of play per interval
      * @param maxChunksPerPlayer    chunk cap, 0 for unlimited
      * @param maxClaimsPerPlayer    claim count cap, 0 for unlimited
      * @param bufferChunks          required gap between different owners' claims
      * @param requireAdjacentChunks whether a claim must be one connected area
      */
-    public record Claims(@NotNull Set<String> disabledWorlds, int startingChunks, int chunksPerHourPlayed,
+    public record Claims(@NotNull Set<String> disabledWorlds, int startingChunks, int chunksPerInterval,
+                         int earnIntervalMinutes,
                          int maxChunksPerPlayer, int maxClaimsPerPlayer, int bufferChunks,
                          boolean requireAdjacentChunks) {
 

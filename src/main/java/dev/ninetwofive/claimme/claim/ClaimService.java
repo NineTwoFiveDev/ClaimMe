@@ -91,7 +91,7 @@ public final class ClaimService {
             return ClaimLimits.UNLIMITED;
         }
         PluginSettings.Claims claims = config.settings().claims();
-        return ClaimLimits.maxChunks(claims.startingChunks(), claims.chunksPerHourPlayed(),
+        return ClaimLimits.maxChunks(claims.startingChunks(), claims.chunksPerInterval(), claims.earnIntervalMinutes(),
                 player.getStatistic(Statistic.PLAY_ONE_MINUTE), claims.maxChunksPerPlayer(),
                 ClaimLimits.chunkPermission(player));
     }

@@ -6,7 +6,7 @@
 # This file updates itself when the plugin updates: new options are added,
 # your values and comments are kept. Do not edit config-version.
 
-config-version: 3
+config-version: 4
 
 # Enables verbose logging. Leave off in production.
 debug: false
@@ -48,8 +48,10 @@ claims:
     - world_the_end
   # Chunks a new player may claim before earning more.
   starting-chunks: 4
-  # Extra claimable chunks earned per hour of play time.
-  chunks-per-hour-played: 1
+  # Extra claimable chunks earned for every earn-interval-minutes of play time.
+  chunks-per-interval: 1
+  # Minutes of play time per earning interval. 60 = one interval per hour, 30 = every half hour.
+  earn-interval-minutes: 60
   # Hard limit on chunks per player (0 = unlimited). Permission claimme.chunks.<n> overrides it.
   max-chunks-per-player: 64
   # Maximum number of separate claims per player (0 = unlimited).
