@@ -16,6 +16,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,34 +49,40 @@ public final class BorderVisualizer {
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
 
     /**
-     * Creates the visualizer and picks a renderer: PacketEvents block displays when
-     * {@code visuals.border-mode} is {@code packet} and PacketEvents is installed, otherwise particles.
+     * Creates the visualizer and picks a renderer from {@code visuals.border-mode}: built-in display
+     * entities (the default), PacketEvents packets when chosen and installed, or particles.
      *
+     * @param plugin              the plugin
      * @param cache               claim cache
      * @param config              configuration
      * @param scheduler           task scheduler
      * @param packetEventsEnabled whether the PacketEvents plugin is enabled
      * @param logger              logger for the renderer choice
      */
-    public BorderVisualizer(@NotNull ClaimCache cache, @NotNull ConfigManager config, @NotNull TaskScheduler scheduler,
+    public BorderVisualizer(@NotNull Plugin plugin, @NotNull ClaimCache cache, @NotNull ConfigManager config, @NotNull TaskScheduler scheduler,
                             boolean packetEventsEnabled, @NotNull Logger logger) {
         this.cache = Objects.requireNonNull(cache, "cache");
         this.config = Objects.requireNonNull(config, "config");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
-        this.renderer = chooseRenderer(packetEventsEnabled, logger);
+        this.renderer = chooseRenderer(Objects.requireNonNull(plugin, "plugin"), packetEventsEnabled, logger);
         logger.info("Claim borders are drawn with " + renderer.name() + ".");
     }
 
-    private @NotNull BorderRenderer chooseRenderer(boolean packetEventsEnabled, @NotNull Logger logger) {
+    private @NotNull BorderRenderer chooseRenderer(@NotNull Plugin plugin, boolean packetEventsEnabled,
+                                                   @NotNull Logger logger) {
         PluginSettings.BorderMode mode = config.settings().visuals().borderMode();
-        if (mode == PluginSettings.BorderMode.PACKET) {
-            if (packetEventsEnabled && PacketBorderRenderer.isAvailable()) {
-                return new PacketBorderRenderer(this::visuals);
+        return switch (mode) {
+            case PARTICLE -> new ParticleBorderRenderer(this::visuals);
+            case PACKET -> {
+                if (packetEventsEnabled && PacketBorderRenderer.isAvailable()) {
+                    yield new PacketBorderRenderer(this::visuals);
+                }
+                logger.info("visuals.border-mode is packet but PacketEvents is not installed; "
+                        + "using built-in display entities instead.");
+                yield new DisplayBorderRenderer(plugin, scheduler, this::visuals);
             }
-            logger.info("PacketEvents is not installed; using particle borders instead. Install PacketEvents "
-                    + "for glowing client-side walls.");
-        }
-        return new ParticleBorderRenderer(this::visuals);
+            case DISPLAY -> new DisplayBorderRenderer(plugin, scheduler, this::visuals);
+        };
     }
 
     private @NotNull PluginSettings.Visuals visuals() {

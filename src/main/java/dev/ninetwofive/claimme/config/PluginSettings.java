@@ -94,7 +94,7 @@ public record PluginSettings(
                         r.stringList("claim-anchor.lore", List.of()),
                         r.bool("claim-anchor.give-on-first-join", true)),
                 new Visuals(
-                        r.enumValue("visuals.border-mode", BorderMode.PACKET, BorderMode::parse),
+                        r.enumValue("visuals.border-mode", BorderMode.DISPLAY, BorderMode::valueOf),
                         r.intBetween("visuals.duration-seconds", 10, 1, 600),
                         r.intBetween("visuals.render-distance", 48, 8, 128),
                         r.intBetween("visuals.refresh-ticks", 10, 2, 100),
@@ -148,21 +148,12 @@ public record PluginSettings(
 
     /** How claim borders are drawn. */
     public enum BorderMode {
-        /** Glowing client-side block display walls via PacketEvents; falls back to {@link #PARTICLE}. */
+        /** Glowing block display walls made with Paper's own Display entities, shown only to the viewer. */
+        DISPLAY,
+        /** The same walls sent as packets through PacketEvents; falls back to {@link #DISPLAY} without it. */
         PACKET,
-        /** Coloured dust particles sent only to the viewer; needs no other plugin. */
-        PARTICLE;
-
-        /**
-         * Parses a mode, accepting {@code display} (the name used by early builds) as {@link #PARTICLE}.
-         *
-         * @param name the upper-case name
-         * @return the mode
-         * @throws IllegalArgumentException if unknown
-         */
-        public static @NotNull BorderMode parse(@NotNull String name) {
-            return "DISPLAY".equals(name) ? PARTICLE : valueOf(name);
-        }
+        /** Coloured dust particles sent only to the viewer. */
+        PARTICLE
     }
 
     /**
@@ -264,7 +255,7 @@ public record PluginSettings(
     /**
      * Border rendering.
      *
-     * @param borderMode      packet or particle
+     * @param borderMode      display, packet or particle
      * @param durationSeconds how long borders stay visible after a flash or after the tool is put away
      * @param renderDistance  maximum render distance in blocks
      * @param refreshTicks    ticks between border refreshes

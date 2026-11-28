@@ -76,10 +76,12 @@ claim-anchor:
   give-on-first-join: true
 
 visuals:
-  # packet: glowing walls that exist only on the viewer's client (needs PacketEvents).
-  # particle: coloured dust particles, no extra plugin needed.
-  # packet falls back to particle automatically if PacketEvents is not installed.
-  border-mode: packet
+  # display: glowing walls made of Paper's built-in display entities, shown only to the viewer.
+  #          No extra plugin needed. Not saved to disk, no hitbox, no AI.
+  # packet:  the same walls sent as packets through PacketEvents, so the server holds no entity at all.
+  #          Falls back to display if PacketEvents is not installed.
+  # particle: coloured dust particles instead of walls.
+  border-mode: display
   # Borders show while a player holds the claim tool, after claiming or unclaiming, and while
   # toggled on with /claim borders or the map button. This is how long they stay after the tool is
   # put away or after a claim change.
@@ -96,7 +98,7 @@ visuals:
     trusted: '#55FFFF'
     other: '#FF5555'
     admin: '#FFAA00'
-  # Blocks the packet walls are made of. Any block works; stained glass keeps them see-through.
+  # Blocks the walls are made of. Any block works; stained glass keeps them see-through.
   blocks:
     own: LIME_STAINED_GLASS
     trusted: LIGHT_BLUE_STAINED_GLASS

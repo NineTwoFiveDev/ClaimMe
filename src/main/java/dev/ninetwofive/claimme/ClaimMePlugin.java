@@ -79,7 +79,7 @@ public final class ClaimMePlugin extends JavaPlugin {
         ProtectionService protection = new ProtectionService(cache, config);
         ProtectionListeners.registerAll(this, protection, config);
         ClaimStorageService storageService = Objects.requireNonNull(this.storage, "storage");
-        BorderVisualizer visualizer = new BorderVisualizer(cache, config, taskScheduler,
+        BorderVisualizer visualizer = new BorderVisualizer(this, cache, config, taskScheduler,
                 getServer().getPluginManager().isPluginEnabled("packetevents"), getLogger());
         this.borders = visualizer;
         MenuContext menus = new MenuContext(new ClaimService(cache, storageService, config, protection), config,

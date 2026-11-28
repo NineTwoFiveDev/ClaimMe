@@ -107,8 +107,9 @@ ClaimMe/
         ├── visual/                  Phase 6: claim borders
         │   ├── BorderVisualizer.java   Per-player sessions: toggle, tool hold, flash
         │   ├── BorderGeometry.java     Claim edges around a player, merged, unit-tested
-        │   ├── PacketBorderRenderer.java   Glowing client-side block display walls (PacketEvents)
-        │   ├── ParticleBorderRenderer.java Dust particle fallback
+        │   ├── DisplayBorderRenderer.java  Glowing walls from Paper's own display entities (default)
+        │   ├── PacketBorderRenderer.java   The same walls as packets, if PacketEvents is installed
+        │   ├── ParticleBorderRenderer.java Dust particle option
         │   └── BorderEdge.java, BorderRelation.java, BorderRenderer.java
         ├── economy/                 Phase 7: Vault upkeep, expiration task
         └── migration/               Phase 7: GriefPrevention importer
