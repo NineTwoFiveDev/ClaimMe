@@ -3,7 +3,7 @@
 # Leave a message empty ('') to stop it from being sent.
 # Do not edit config-version.
 
-config-version: 3
+config-version: 4
 
 prefix: '<dark_gray>[<gradient:#5ee7df:#b490ca>ClaimMe</gradient>]</dark_gray> '
 
@@ -29,6 +29,12 @@ claim:
   world-disabled: '<prefix><red>Claiming is disabled in this world.</red>'
   not-enough-money: '<prefix><red>Claiming costs <white><cost></white>, but you only have <white><balance></white>.</red>'
   charged: '<prefix><gray>Charged <white><cost></white> for this claim.</gray>'
+  not-claimed: '<prefix><red>This chunk is not claimed.</red>'
+  not-owner: '<prefix><red>Only <white><owner></white> can change this claim.</red>'
+  would-split: '<prefix><red>Unclaiming this chunk would split your claim in two.</red>'
+  deleted: '<prefix><yellow>Your claim <white><claim></white> was deleted.</yellow>'
+  # Name given to new claims. <player> is the owner's name.
+  default-name: '<player>''s claim'
 
 protection:
   denied-build: '<red>You cannot build in <white><owner></white>''s claim.</red>'
@@ -50,6 +56,10 @@ trust:
   removed: '<prefix><yellow><white><player></white> is no longer trusted in your claim.</yellow>'
   self: '<prefix><red>You cannot change your own role.</red>'
   unknown-player: '<prefix><red>No player named <white><player></white> has joined this server.</red>'
+  roles:
+    owner: 'Owner'
+    trusted: 'Trusted'
+    visitor: 'Visitor'
 
 flags:
   toggled: '<prefix><gray>Flag <white><flag></white> is now <state>.</gray>'
@@ -68,6 +78,19 @@ flags:
     visitor-interact: 'Visitors use doors and switches'
     visitor-pet-damage: 'Visitors hurt animals'
     villager-trading: 'Visitors trade with villagers'
+  # One-line explanations shown under each flag in the settings menu.
+  descriptions:
+    pvp: 'Players can fight each other here.'
+    mob-spawning: 'Mobs spawn naturally here.'
+    mob-griefing: 'Endermen, ravagers and other mobs can change blocks.'
+    explosions: 'TNT, creepers and withers can break blocks.'
+    fire-spread: 'Fire can spread and burn blocks.'
+    liquid-flow-in: 'Water and lava from outside can flow in.'
+    piston-push-in: 'Pistons outside can push blocks in.'
+    visitor-containers: 'Anyone can open chests and other containers.'
+    visitor-interact: 'Anyone can use doors, buttons and levers.'
+    visitor-pet-damage: 'Anyone can hurt animals and villagers.'
+    villager-trading: 'Anyone can trade with villagers.'
 
 visuals:
   borders-on: '<prefix><green>Claim borders shown.</green>'
@@ -81,3 +104,128 @@ admin:
   import-started: '<prefix><gray>Importing claims from <white><source></white>...</gray>'
   import-finished: '<prefix><green>Imported <white><count></white> claims in <white><time>s</white>.</green>'
   import-failed: '<prefix><red>Import failed: <white><error></white></red>'
+
+anchor:
+  received: '<prefix><gray>You received a <gradient:#5ee7df:#b490ca>Claim Anchor</gradient>. Place it to claim your first chunk.</gray>'
+  placed: '<prefix><green>Claim Anchor placed. Right-click it to manage your claim.</green>'
+  one-per-chunk: '<prefix><red>This chunk already has a Claim Anchor.</red>'
+
+# Menu text. Entries written as lists are item lore, one line each.
+gui:
+  common:
+    back: '<gray>Back</gray>'
+    close: '<red>Close</red>'
+    next: '<gray>Next page <dark_gray>(<page>/<pages>)</dark_gray></gray>'
+    previous: '<gray>Previous page <dark_gray>(<page>/<pages>)</dark_gray></gray>'
+    claim-gone: '<prefix><red>That claim no longer exists.</red>'
+  directions:
+    north: 'North'
+    east: 'East'
+    south: 'South'
+    west: 'West'
+  chunk-map:
+    title: '<dark_gray>Claim Map</dark_gray>'
+    you-are-here: '<yellow>▶ You are here</yellow>'
+    wilderness:
+      name: '<white>Wilderness</white>'
+      lore:
+        - '<gray>Chunk <white><x></white>, <white><z></white></gray>'
+        - ''
+        - '<green>Left-click to claim</green>'
+    own:
+      name: '<green><claim></green>'
+      lore:
+        - '<gray>Your claim</gray>'
+        - '<gray>Chunk <white><x></white>, <white><z></white></gray>'
+        - ''
+        - '<yellow>Left-click for settings</yellow>'
+        - '<red>Shift + right-click to unclaim</red>'
+    trusted:
+      name: '<aqua><claim></aqua>'
+      lore:
+        - '<gray>Owner: <white><owner></white></gray>'
+        - '<gray>You are trusted here.</gray>'
+    other:
+      name: '<red><claim></red>'
+      lore:
+        - '<gray>Owner: <white><owner></white></gray>'
+    admin:
+      name: '<gold><claim></gold>'
+      lore:
+        - '<gray>Protected by the server.</gray>'
+    info:
+      name: '<gold>Your land</gold>'
+      lore:
+        - '<gray>Chunks: <white><used></white>/<white><max></white></gray>'
+        - '<gray>Claims: <white><claims></white>/<white><max_claims></white></gray>'
+    compass:
+      name: '<yellow>Facing <direction></yellow>'
+      lore:
+        - '<gray>The top row is the way you face.</gray>'
+        - '<gray>Click to refresh after turning.</gray>'
+    settings:
+      name: '<yellow>Settings for <claim></yellow>'
+      lore:
+        - '<gray>The claim you are standing in.</gray>'
+    trust:
+      name: '<aqua>Trusted players</aqua>'
+      lore:
+        - '<gray>Manage who can build in <white><claim></white>.</gray>'
+  settings:
+    title: '<dark_gray>Claim: <claim></dark_gray>'
+    info:
+      name: '<gold><claim></gold>'
+      lore:
+        - '<gray>Owner: <white><owner></white></gray>'
+        - '<gray>Chunks: <white><chunks></white></gray>'
+        - '<gray>Trusted players: <white><members></white></gray>'
+    flag:
+      name: '<flag>: <state>'
+      lore:
+        - '<gray><description></gray>'
+        - ''
+        - '<yellow>Click to toggle</yellow>'
+      lore-read-only:
+        - '<gray><description></gray>'
+    trust:
+      name: '<aqua>Trusted players</aqua>'
+      lore:
+        - '<gray>Currently <white><members></white> trusted.</gray>'
+    delete:
+      name: '<red>Delete claim</red>'
+      lore:
+        - '<gray>Unclaims all <white><chunks></white> chunks.</gray>'
+        - '<dark_red>This cannot be undone.</dark_red>'
+  confirm:
+    yes: '<green>Yes, do it</green>'
+    no: '<red>Cancel</red>'
+    delete-title: '<dark_red>Delete <claim>?</dark_red>'
+    delete-lore:
+      - '<gray>All <white><chunks></white> chunks become wilderness.</gray>'
+      - '<dark_red>This cannot be undone.</dark_red>'
+  trust:
+    title: '<dark_gray>Trusted in <claim></dark_gray>'
+    member:
+      name: '<white><player></white>'
+      lore:
+        - '<gray>Role: <white><role></white></gray>'
+        - ''
+        - '<red>Click to remove</red>'
+    empty:
+      name: '<gray>Nobody is trusted yet</gray>'
+      lore:
+        - '<gray>Click the emerald to add a player.</gray>'
+    add:
+      name: '<green>Trust a player</green>'
+      lore:
+        - '<gray>Pick from players online now.</gray>'
+  picker:
+    title: '<dark_gray>Trust a player</dark_gray>'
+    player:
+      name: '<white><player></white>'
+      lore:
+        - '<green>Click to trust</green>'
+    empty:
+      name: '<gray>No one to add</gray>'
+      lore:
+        - '<gray>Everyone online is already trusted.</gray>'

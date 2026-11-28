@@ -1,10 +1,16 @@
 package dev.ninetwofive.claimme;
 
 import dev.ninetwofive.claimme.cache.ClaimCache;
+import dev.ninetwofive.claimme.claim.ClaimAnchors;
+import dev.ninetwofive.claimme.claim.ClaimService;
 import dev.ninetwofive.claimme.command.ClaimAdminCommand;
+import dev.ninetwofive.claimme.command.ClaimCommand;
 import dev.ninetwofive.claimme.config.ConfigException;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
+import dev.ninetwofive.claimme.gui.MenuContext;
+import dev.ninetwofive.claimme.gui.MenuListener;
+import dev.ninetwofive.claimme.listener.ClaimItemListener;
 import dev.ninetwofive.claimme.listener.ProtectionListeners;
 import dev.ninetwofive.claimme.protection.ProtectionService;
 import dev.ninetwofive.claimme.scheduler.TaskScheduler;
@@ -67,8 +73,14 @@ public final class ClaimMePlugin extends JavaPlugin {
             return;
         }
 
-        ProtectionListeners.registerAll(this, new ProtectionService(cache, config), config);
-        registerCommands(taskScheduler, config);
+        ProtectionService protection = new ProtectionService(cache, config);
+        ProtectionListeners.registerAll(this, protection, config);
+        ClaimStorageService storageService = Objects.requireNonNull(this.storage, "storage");
+        MenuContext menus = new MenuContext(new ClaimService(cache, storageService, config, protection), config,
+                taskScheduler);
+        getServer().getPluginManager().registerEvents(new MenuListener(), this);
+        getServer().getPluginManager().registerEvents(new ClaimItemListener(menus, new ClaimAnchors(this)), this);
+        registerCommands(taskScheduler, config, menus);
 
         long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
         getLogger().info("Enabled on " + taskScheduler.platform().displayName() + " in " + elapsedMs + " ms.");
@@ -141,12 +153,18 @@ public final class ClaimMePlugin extends JavaPlugin {
         getServer().getPluginManager().disablePlugin(this);
     }
 
-    private void registerCommands(@NotNull TaskScheduler taskScheduler, @NotNull ConfigManager config) {
+    private void registerCommands(@NotNull TaskScheduler taskScheduler, @NotNull ConfigManager config,
+                                  @NotNull MenuContext menus) {
         PluginCommand admin = Objects.requireNonNull(getCommand("claimadmin"),
                 "claimadmin is missing from plugin.yml");
         ClaimAdminCommand executor = new ClaimAdminCommand(this, taskScheduler, config);
         admin.setExecutor(executor);
         admin.setTabCompleter(executor);
+
+        PluginCommand claim = Objects.requireNonNull(getCommand("claim"), "claim is missing from plugin.yml");
+        ClaimCommand claimCommand = new ClaimCommand(menus);
+        claim.setExecutor(claimCommand);
+        claim.setTabCompleter(claimCommand);
     }
 
     private static <T> @NotNull T requireEnabled(@Nullable T value, @NotNull String name) {

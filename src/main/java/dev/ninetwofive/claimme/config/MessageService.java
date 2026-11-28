@@ -1,6 +1,8 @@
 package dev.ninetwofive.claimme.config;
 
 import dev.dejvokep.boostedyaml.YamlDocument;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -30,6 +32,7 @@ public final class MessageService {
 
     private final MiniMessage miniMessage;
     private final Map<String, String> messages;
+    private final Map<String, List<String>> lists;
     private final TagResolver prefixResolver;
     private final Logger logger;
     private final Set<String> reportedMissing = ConcurrentHashMap.newKeySet();
@@ -45,12 +48,16 @@ public final class MessageService {
         this.logger = Objects.requireNonNull(logger, "logger");
         this.miniMessage = MiniMessage.miniMessage();
         Map<String, String> loaded = new ConcurrentHashMap<>();
+        Map<String, List<String>> loadedLists = new ConcurrentHashMap<>();
         for (String route : document.getRoutesAsStrings(true)) {
             if (document.isString(route)) {
                 loaded.put(route, document.getString(route));
+            } else if (document.isList(route)) {
+                loadedLists.put(route, List.copyOf(document.getStringList(route)));
             }
         }
         this.messages = Map.copyOf(loaded);
+        this.lists = Map.copyOf(loadedLists);
         String prefix = messages.getOrDefault(PREFIX_KEY, "");
         this.prefixResolver = Placeholder.parsed(PREFIX_KEY, prefix);
     }
@@ -98,6 +105,31 @@ public final class MessageService {
     }
 
     /**
+     * Renders a list entry, such as item lore, one component per line. Blank lines are kept so lore can
+     * have spacing.
+     *
+     * @param key       the dotted key of a YAML list
+     * @param resolvers placeholders for every line
+     * @return the lines, empty if the key is missing
+     */
+    public @NotNull List<Component> lines(@NotNull String key, @NotNull TagResolver... resolvers) {
+        Objects.requireNonNull(key, "key");
+        List<String> raw = lists.get(key);
+        if (raw == null) {
+            if (reportedMissing.add(key)) {
+                logger.warning("messages.yml is missing the list '" + key + "'. Delete the key's parent section to restore it.");
+            }
+            return List.of();
+        }
+        TagResolver all = TagResolver.resolver(prefixResolver, TagResolver.resolver(resolvers));
+        List<Component> lines = new ArrayList<>(raw.size());
+        for (String line : raw) {
+            lines.add(miniMessage.deserialize(line, all));
+        }
+        return lines;
+    }
+
+    /**
      * Sends a chat message, unless it is blank.
      *
      * <p>On Folia, call this from the recipient's entity thread (or for the console, any thread).</p>
@@ -130,6 +162,6 @@ public final class MessageService {
      * @return {@code true} if present
      */
     public boolean has(@NotNull String key) {
-        return messages.containsKey(key);
+        return messages.containsKey(key) || lists.containsKey(key);
     }
 }

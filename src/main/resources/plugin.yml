@@ -17,6 +17,11 @@ softdepend:
   - GriefPrevention
 
 commands:
+  claim:
+    description: Opens the claim map.
+    usage: /<command>
+    aliases: [claims, land]
+    permission: claimme.use
   claimadmin:
     description: ClaimMe administration commands.
     usage: /<command> <reload|version>

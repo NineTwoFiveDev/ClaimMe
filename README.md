@@ -24,7 +24,7 @@ MySQL or MariaDB database they may create and drop `cmtest_` tables in.
 
 ## Project layout
 
-Phases 1 to 4 exist now. The rest show where later phases will go.
+Phases 1 to 5 exist now. The rest show where later phases will go.
 
 ```
 ClaimMe/
@@ -56,6 +56,7 @@ ClaimMe/
         │   ├── MessageService.java  MiniMessage rendering with <prefix>
         │   └── ConfigException.java
         ├── command/
+        │   ├── ClaimCommand.java       /claim opens the map
         │   └── ClaimAdminCommand.java  /claimadmin reload|version
         ├── model/                   Phase 2: domain model, no Bukkit state
         │   ├── Claim.java           Thread-safe claim: chunks, members, flag bit mask, dirty tracking
@@ -88,8 +89,20 @@ ClaimMe/
         │   ├── InteractProtectionListener.java    Containers, doors, switches, plates, frames, stands, mobs
         │   ├── EntityProtectionListener.java      PvP, pets, villagers, potions, explosion damage
         │   ├── EnvironmentProtectionListener.java Pistons, liquids, explosions, fire, griefing, spawns
-        │   └── ClaimNotificationListener.java     Entry/exit ActionBar
-        ├── gui/                     Phase 5: ChunkMapMenu, ClaimSettingsMenu, TrustManagerMenu
+        │   ├── ClaimNotificationListener.java     Entry/exit ActionBar
+        │   └── ClaimItemListener.java             Claim tool, Claim Anchor, first-join anchor
+        ├── claim/                   Phase 5: player-facing claim actions
+        │   ├── ClaimService.java    Claim/unclaim, limits, buffer, adjacency, flags, trust
+        │   ├── ClaimLimits.java     Chunk and claim allowances (play time, permissions)
+        │   ├── ClaimAnchors.java    Claim Anchor item and placed-anchor tracking
+        │   └── ActionResult.java
+        ├── gui/                     Phase 5: menus
+        │   ├── Menu.java, MenuListener.java, MenuContext.java, Items.java
+        │   ├── ChunkMapMenu.java    9x5 map that rotates with the player, plus a control bar
+        │   ├── ChunkMapLayout.java  Grid-to-world maths, unit-tested
+        │   ├── ClaimSettingsMenu.java  Flag toggles, delete
+        │   ├── TrustManagerMenu.java, PlayerPickerMenu.java
+        │   └── ConfirmMenu.java
         ├── visual/                  Phase 6: BorderVisualizer (PacketEvents / Display fallback)
         ├── economy/                 Phase 7: Vault upkeep, expiration task
         └── migration/               Phase 7: GriefPrevention importer
