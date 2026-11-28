@@ -9,7 +9,7 @@ description: Zero-command land claiming with chest GUIs, claim borders and full 
 description: Zero-command land claiming with a chunk map, glowing borders, economy and full Folia support.
 # <<< premium
 authors: [NineTwoFiveDev]
-website: https://github.com/NineTwoFiveDev/ClaimMe
+website: https://builtbybit.com/members/ninetwofivedev.1009292/
 # Required for Folia to load the plugin. Every task goes through dev.ninetwofive.claimme.scheduler.TaskScheduler.
 folia-supported: true
 load: POSTWORLD
