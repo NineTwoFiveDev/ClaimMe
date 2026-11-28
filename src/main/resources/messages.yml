@@ -3,20 +3,20 @@
 # Leave a message empty ('') to stop it from being sent.
 # Do not edit config-version.
 
-config-version: 5
+config-version: 6
 
 prefix: '<dark_gray>[<gradient:#5ee7df:#b490ca>ClaimMe</gradient>]</dark_gray> '
 
 general:
   no-permission: '<prefix><red>You do not have permission to do that.</red>'
   players-only: '<prefix><red>Only players can use this command.</red>'
-  claim-usage: '<prefix><gray>Use <white>/claim</white> to open the map, or <white>/claim borders</white> to show claim borders.</gray>'
+  claim-usage: '<prefix><gray>Use <white>/claim</white> to open the claim menu, or <white>/claim borders</white> to show claim borders.</gray>'
   unknown-subcommand: '<prefix><red>Unknown subcommand. Usage: <white><usage></white></red>'
   reload-success: '<prefix><green>Configuration and messages reloaded in <white><time>ms</white>.</green>'
   reload-failed: '<prefix><red>Reload failed: <white><error></white>. Check the console.</red>'
   # Shown as the owner of admin (server) claims.
   server-name: 'the server'
-  version: '<prefix><gray>Running <white>ClaimMe <version></white> on <white><platform></white>.</gray>'
+  version: '<prefix><gray>Running <white>ClaimMe <edition> <version></white> on <white><platform></white>.</gray>'
 
 claim:
   created: '<prefix><green>You claimed this chunk. <gray>(<used>/<max> chunks)</gray></green>'
@@ -97,6 +97,7 @@ visuals:
   borders-on: '<prefix><green>Claim borders shown.</green>'
   borders-off: '<prefix><gray>Claim borders hidden.</gray>'
 
+# >>> premium
 economy:
   cannot-afford: '<prefix><red>Claiming a chunk costs <white><cost></white>, which you cannot afford.</red>'
   claim-charged: '<prefix><gray>Paid <white><cost></white> for this chunk.</gray>'
@@ -111,6 +112,7 @@ admin:
   import-failed: '<prefix><red>Import failed: <white><error></white></red>'
   import-running: '<prefix><red>An import is already running.</red>'
   import-details: '<prefix><gray><white><chunks></white> chunks claimed. Skipped: <white><overlapping></white> chunks already claimed, <white><fully_claimed></white> claims with no free chunks, <white><missing_world></white> claims in worlds that are not loaded, <white><too_large></white> claims over <white><limit></white> chunks, <white><unreadable></white> unreadable files. <white><subclaims></white> subdivisions were merged into their parent claims.</gray>'
+# <<< premium
 
 anchor:
   received: '<prefix><gray>You received a <gradient:#5ee7df:#b490ca>Claim Anchor</gradient>. Place it to claim your first chunk.</gray>'
@@ -125,6 +127,55 @@ gui:
     next: '<gray>Next page <dark_gray>(<page>/<pages>)</dark_gray></gray>'
     previous: '<gray>Previous page <dark_gray>(<page>/<pages>)</dark_gray></gray>'
     claim-gone: '<prefix><red>That claim no longer exists.</red>'
+  home:
+    title: '<dark_gray>Your Claims</dark_gray>'
+    info:
+      name: '<gold>Your land</gold>'
+      lore:
+        - '<gray>Chunks: <white><used></white>/<white><max></white></gray>'
+        - '<gray>Claims: <white><claims></white>/<white><max_claims></white></gray>'
+    wilderness:
+      name: '<white>Wilderness</white>'
+      lore:
+        - '<gray>You are standing in chunk <white><x></white>, <white><z></white>.</gray>'
+        - ''
+        - '<green>Click to claim this chunk</green>'
+    own:
+      name: '<green><claim></green>'
+      lore:
+        - '<gray>You are standing in your claim.</gray>'
+        - '<gray>Chunk <white><x></white>, <white><z></white></gray>'
+        - ''
+        - '<red>Shift + right-click to unclaim this chunk</red>'
+    trusted:
+      name: '<aqua><claim></aqua>'
+      lore:
+        - '<gray>Owner: <white><owner></white></gray>'
+        - '<gray>You are trusted here.</gray>'
+    other:
+      name: '<red><claim></red>'
+      lore:
+        - '<gray>Owner: <white><owner></white></gray>'
+    admin:
+      name: '<gold><claim></gold>'
+      lore:
+        - '<gray>Protected by the server.</gray>'
+    settings:
+      name: '<yellow>Settings for <claim></yellow>'
+      lore:
+        - '<gray>Flags, trusted players and deleting the claim.</gray>'
+    no-settings:
+      name: '<gray>Claim settings</gray>'
+      lore:
+        - '<gray>Stand in one of your claims to change its settings.</gray>'
+    borders:
+      name: '<light_purple>Claim borders: <state></light_purple>'
+      lore:
+        - '<gray>Show the edges of claims nearby.</gray>'
+        - '<gray>Holding the claim tool shows them too.</gray>'
+        - ''
+        - '<yellow>Click to toggle</yellow>'
+# >>> premium
   directions:
     north: 'North'
     east: 'East'
@@ -185,6 +236,7 @@ gui:
       name: '<aqua>Trusted players</aqua>'
       lore:
         - '<gray>Manage who can build in <white><claim></white>.</gray>'
+# <<< premium
   settings:
     title: '<dark_gray>Claim: <claim></dark_gray>'
     info:

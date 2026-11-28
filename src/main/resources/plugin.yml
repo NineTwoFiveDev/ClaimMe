@@ -2,28 +2,40 @@ name: ClaimMe
 version: '${version}'
 main: dev.ninetwofive.claimme.ClaimMePlugin
 api-version: '1.21.4'
-description: Zero-command land claiming with chest GUIs, client-side borders and full Folia support.
+# >>> lite
+description: Zero-command land claiming with chest GUIs, claim borders and full Folia support.
+# <<< lite
+# >>> premium
+description: Zero-command land claiming with a chunk map, glowing borders, economy and full Folia support.
+# <<< premium
 authors: [NineTwoFiveDev]
 website: https://github.com/NineTwoFiveDev/ClaimMe
 # Required for Folia to load the plugin. Every task goes through dev.ninetwofive.claimme.scheduler.TaskScheduler.
 folia-supported: true
 load: POSTWORLD
 softdepend:
-  - Vault
   - PlaceholderAPI
   - BlueMap
   - dynmap
+# >>> premium
+  - Vault
   - GriefPrevention
+# <<< premium
 
 commands:
   claim:
-    description: Opens the claim map, or toggles claim borders.
+    description: Opens the claim menu, or toggles claim borders.
     usage: /<command> [borders]
     aliases: [claims, land]
     permission: claimme.use
   claimadmin:
     description: ClaimMe administration commands.
+# >>> lite
+    usage: /<command> <reload|version>
+# <<< lite
+# >>> premium
     usage: /<command> <reload|version|import griefprevention>
+# <<< premium
     aliases: [cadmin]
     permission: claimme.admin
 
@@ -36,13 +48,17 @@ permissions:
     default: op
     children:
       claimme.admin.reload: true
+# >>> premium
       claimme.admin.import: true
+# <<< premium
   claimme.admin.reload:
     description: Allows reloading config.yml and messages.yml.
     default: op
+# >>> premium
   claimme.admin.import:
     description: Allows importing claims from GriefPrevention.
     default: op
+# <<< premium
   claimme.bypass:
     description: Ignores claim protection everywhere.
     default: false

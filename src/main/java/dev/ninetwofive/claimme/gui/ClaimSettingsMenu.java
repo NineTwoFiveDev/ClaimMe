@@ -73,7 +73,7 @@ public final class ClaimSettingsMenu extends Menu {
 
         button(SLOT_BACK, Items.item(Material.ARROW, messages.component("gui.common.back"), List.of()), click -> {
             clickSound();
-            switchTo(new ChunkMapMenu(context, viewer));
+            switchTo(context.mainMenu(viewer));
         });
         if (canManage) {
             button(SLOT_TRUST, Items.item(Material.PLAYER_HEAD, messages.component("gui.settings.trust.name"),
@@ -90,7 +90,7 @@ public final class ClaimSettingsMenu extends Menu {
                         () -> {
                             ActionResult result = context.claims().deleteClaim(viewer, claim);
                             context.claims().report(viewer, result);
-                            switchTo(new ChunkMapMenu(context, viewer));
+                            switchTo(context.mainMenu(viewer));
                         },
                         () -> switchTo(new ClaimSettingsMenu(context, viewer, claim))));
             });
