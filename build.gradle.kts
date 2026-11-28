@@ -30,7 +30,6 @@ dependencies {
     compileOnly("org.jetbrains:annotations:26.0.2")
 
     // Soft dependencies, present only if the server owner installs them.
-    compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7.1") {
         exclude(group = "org.bukkit", module = "bukkit")

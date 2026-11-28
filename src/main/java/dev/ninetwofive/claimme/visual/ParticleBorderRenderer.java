@@ -11,8 +11,8 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Draws borders as coloured dust particles sent only to the viewer. Used when PacketEvents is not
- * installed or {@code visuals.border-mode} is {@code particle}. Needs no other plugin and creates no
+ * Draws borders as coloured dust particles sent only to the viewer. Used when
+ * {@code visuals.border-mode} is {@code particle}. Needs no other plugin and creates no
  * entities; the particles are redrawn on every refresh.
  */
 public final class ParticleBorderRenderer implements BorderRenderer {

@@ -50,38 +50,27 @@ public final class BorderVisualizer {
 
     /**
      * Creates the visualizer and picks a renderer from {@code visuals.border-mode}: built-in display
-     * entities (the default), PacketEvents packets when chosen and installed, or particles.
+     * entities (the default) or particles.
      *
      * @param plugin              the plugin
      * @param cache               claim cache
      * @param config              configuration
      * @param scheduler           task scheduler
-     * @param packetEventsEnabled whether the PacketEvents plugin is enabled
      * @param logger              logger for the renderer choice
      */
     public BorderVisualizer(@NotNull Plugin plugin, @NotNull ClaimCache cache, @NotNull ConfigManager config, @NotNull TaskScheduler scheduler,
-                            boolean packetEventsEnabled, @NotNull Logger logger) {
+                            @NotNull Logger logger) {
         this.cache = Objects.requireNonNull(cache, "cache");
         this.config = Objects.requireNonNull(config, "config");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
-        this.renderer = chooseRenderer(Objects.requireNonNull(plugin, "plugin"), packetEventsEnabled, logger);
+        this.renderer = chooseRenderer(Objects.requireNonNull(plugin, "plugin"));
         logger.info("Claim borders are drawn with " + renderer.name() + ".");
     }
 
-    private @NotNull BorderRenderer chooseRenderer(@NotNull Plugin plugin, boolean packetEventsEnabled,
-                                                   @NotNull Logger logger) {
-        PluginSettings.BorderMode mode = config.settings().visuals().borderMode();
-        return switch (mode) {
-            case PARTICLE -> new ParticleBorderRenderer(this::visuals);
-            case PACKET -> {
-                if (packetEventsEnabled && PacketBorderRenderer.isAvailable()) {
-                    yield new PacketBorderRenderer(this::visuals);
-                }
-                logger.info("visuals.border-mode is packet but PacketEvents is not installed; "
-                        + "using built-in display entities instead.");
-                yield new DisplayBorderRenderer(plugin, scheduler, this::visuals);
-            }
+    private @NotNull BorderRenderer chooseRenderer(@NotNull Plugin plugin) {
+        return switch (config.settings().visuals().borderMode()) {
             case DISPLAY -> new DisplayBorderRenderer(plugin, scheduler, this::visuals);
+            case PARTICLE -> new ParticleBorderRenderer(this::visuals);
         };
     }
 

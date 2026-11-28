@@ -29,7 +29,7 @@ Phases 1 to 6 exist now. The rest show where later phases will go.
 ```
 ClaimMe/
 ├── build.gradle.kts                 Shadow + run-paper, relocated BoostedYAML and HikariCP
-├── settings.gradle.kts              Repositories (Paper, CodeMC, ExtendedClip, JitPack)
+├── settings.gradle.kts              Repositories (Paper, ExtendedClip, JitPack)
 ├── gradle.properties                group / version
 ├── gradlew, gradlew.bat, gradle/    Gradle 9.9.1 wrapper
 └── src/main/
@@ -108,7 +108,6 @@ ClaimMe/
         │   ├── BorderVisualizer.java   Per-player sessions: toggle, tool hold, flash
         │   ├── BorderGeometry.java     Claim edges around a player, merged, unit-tested
         │   ├── DisplayBorderRenderer.java  Glowing walls from Paper's own display entities (default)
-        │   ├── PacketBorderRenderer.java   The same walls as packets, if PacketEvents is installed
         │   ├── ParticleBorderRenderer.java Dust particle option
         │   └── BorderEdge.java, BorderRelation.java, BorderRenderer.java
         ├── economy/                 Phase 7: Vault upkeep, expiration task

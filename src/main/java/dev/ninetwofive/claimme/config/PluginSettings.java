@@ -150,8 +150,6 @@ public record PluginSettings(
     public enum BorderMode {
         /** Glowing block display walls made with Paper's own Display entities, shown only to the viewer. */
         DISPLAY,
-        /** The same walls sent as packets through PacketEvents; falls back to {@link #DISPLAY} without it. */
-        PACKET,
         /** Coloured dust particles sent only to the viewer. */
         PARTICLE
     }
@@ -255,7 +253,7 @@ public record PluginSettings(
     /**
      * Border rendering.
      *
-     * @param borderMode      display, packet or particle
+     * @param borderMode      display or particle
      * @param durationSeconds how long borders stay visible after a flash or after the tool is put away
      * @param renderDistance  maximum render distance in blocks
      * @param refreshTicks    ticks between border refreshes

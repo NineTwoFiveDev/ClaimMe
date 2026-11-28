@@ -76,10 +76,8 @@ claim-anchor:
   give-on-first-join: true
 
 visuals:
-  # display: glowing walls made of Paper's built-in display entities, shown only to the viewer.
-  #          No extra plugin needed. Not saved to disk, no hitbox, no AI.
-  # packet:  the same walls sent as packets through PacketEvents, so the server holds no entity at all.
-  #          Falls back to display if PacketEvents is not installed.
+  # display:  glowing walls made of Paper's built-in display entities, shown only to the viewer.
+  #           Not saved to disk, no hitbox, no AI.
   # particle: coloured dust particles instead of walls.
   border-mode: display
   # Borders show while a player holds the claim tool, after claiming or unclaiming, and while
