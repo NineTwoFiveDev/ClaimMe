@@ -9,6 +9,13 @@ plugins {
 /** Minecraft version the API is compiled against; the JAR runs on this version and newer 1.21.x builds. */
 val minecraftVersion = "1.21.4"
 
+/**
+ * Maximum heap for the runServer / runFolia dev servers. Override with `-PdevServerMemory=2G`
+ * or by adding `devServerMemory=2G` to ~/.gradle/gradle.properties.
+ */
+val devServerMemory = providers.gradleProperty("devServerMemory").getOrElse("1G")
+val devServerJvmArgs = listOf("-Xms256M", "-Xmx$devServerMemory")
+
 /** Root package that every shaded dependency is relocated under, so we never clash with other plugins. */
 val relocationBase = "dev.ninetwofive.claimme.libs"
 
@@ -83,12 +90,12 @@ tasks {
 
     runServer {
         minecraftVersion(minecraftVersion)
-        jvmArgs("-Xms2G", "-Xmx2G")
+        jvmArgs(devServerJvmArgs)
     }
 }
 
 // `./gradlew runFolia` boots a Folia dev server with the plugin installed, to test region-threading.
 runPaper.folia.registerTask {
     minecraftVersion(minecraftVersion)
-    jvmArgs("-Xms2G", "-Xmx2G")
+    jvmArgs(devServerJvmArgs)
 }

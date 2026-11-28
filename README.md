@@ -10,6 +10,7 @@ Zero-command land claiming for Paper, Purpur and Folia 1.21.4+. One JAR runs on 
 
 The plugin JAR is `build/libs/ClaimMe-<version>.jar`. Gradle itself can run on Java 21 or newer. If JDK 21 is not installed, Gradle downloads one automatically to compile the plugin.
 `./gradlew runServer` and `./gradlew runFolia` start local Paper and Folia test servers with the plugin installed
+They use a 1 GB heap by default; pass `-PdevServerMemory=2G` for more.
 (starting them means you accept the Minecraft EULA).
 
 ## Project layout
