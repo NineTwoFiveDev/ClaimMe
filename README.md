@@ -8,7 +8,7 @@ Zero-command land claiming for Paper, Purpur and Folia 1.21.4+. One JAR runs on 
 ./gradlew build
 ```
 
-The plugin JAR is `build/libs/ClaimMe-<version>.jar`. Requires JDK 21.
+The plugin JAR is `build/libs/ClaimMe-<version>.jar`. Gradle itself can run on Java 21 or newer. If JDK 21 is not installed, Gradle downloads one automatically to compile the plugin.
 `./gradlew runServer` and `./gradlew runFolia` start local Paper and Folia test servers with the plugin installed
 (starting them means you accept the Minecraft EULA).
 
@@ -21,7 +21,7 @@ ClaimMe/
 ├── build.gradle.kts                 Shadow + run-paper, relocated BoostedYAML and HikariCP
 ├── settings.gradle.kts              Repositories (Paper, CodeMC, ExtendedClip, JitPack)
 ├── gradle.properties                group / version
-├── gradlew, gradlew.bat, gradle/    Gradle 8.14.3 wrapper
+├── gradlew, gradlew.bat, gradle/    Gradle 9.9.1 wrapper
 └── src/main/
     ├── resources/
     │   ├── plugin.yml               folia-supported: true, softdepends, permissions

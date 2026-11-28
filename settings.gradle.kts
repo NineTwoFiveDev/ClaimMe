@@ -1,11 +1,16 @@
-rootProject.name = "ClaimMe"
-
 pluginManagement {
     repositories {
         gradlePluginPortal()
         mavenCentral()
     }
 }
+
+plugins {
+    // Downloads a JDK 21 automatically when the machine running Gradle only has a different Java version.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+rootProject.name = "ClaimMe"
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
