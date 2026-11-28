@@ -1,6 +1,12 @@
 # ClaimMe
 
-Zero-command land claiming for Paper, Purpur and Folia 1.21.4+. One JAR runs on all three.
+Zero-command land claiming for Paper, Purpur and Folia. One JAR runs on all three.
+
+## Supported versions
+
+Minecraft 1.21.4 through 26.3 (the newest release), on Paper, Purpur and Folia, with the same jar.
+The server needs the Java version its Minecraft version asks for: Java 21 for 1.21.x, Java 25 for 26.x.
+ClaimMe itself is built for Java 21, so it loads on both.
 
 ## Editions
 
@@ -41,6 +47,9 @@ If JDK 21 is not installed, Gradle downloads one automatically to compile the pl
 installed. Add `-Pedition=lite` to either for Lite, or use `./gradlew runLiteServer`. All of them share the
 `run/` folder, so you can switch editions on the same world.
 They use a 1 GB heap by default; pass `-PdevServerMemory=2G` for more.
+They start Minecraft 1.21.4; pass `-PdevServerVersion=26.3` for another version. Other versions use their own
+folder (`run-26.3/`), because a world opened on a newer version can't be opened on an older one again, and
+26.x servers run on a Java 25 that Gradle downloads if needed.
 (starting them means you accept the Minecraft EULA).
 
 ## Tests
@@ -51,6 +60,15 @@ They use a 1 GB heap by default; pass `-PdevServerMemory=2G` for more.
 
 `test` runs the shared tests against Lite; `premiumTest` runs them again plus the Premium tests against
 Premium; `verifyLiteJar` checks the Lite jar for Premium code.
+
+```
+./gradlew checkLatestApi
+```
+
+checks both jars against the newest Paper API (set by `latestPaperApi` in build.gradle.kts). It compiles every
+source against that API and then resolves every server call in the built jars against it, which is what would
+fail on load if Paper removed or changed something ClaimMe uses. It needs Java 25, which Gradle downloads.
+When a new Minecraft version ships, bump `latestPaperApi` and run it.
 
 The MySQL tests are skipped unless `CLAIMME_TEST_MYSQL=host:port:database:user:password` points at a
 MySQL or MariaDB database they may create and drop `cmtest_` tables in.

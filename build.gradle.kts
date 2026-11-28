@@ -8,8 +8,18 @@ plugins {
     id("xyz.jpenilla.run-paper") version "3.1.0"
 }
 
-/** Minecraft version the API is compiled against; the JAR runs on this version and newer 1.21.x builds. */
+/**
+ * Oldest Minecraft version ClaimMe supports. The API is compiled against it, so the jar runs on this version and
+ * every newer one, including the 26.x releases (see `checkLatestApi`).
+ */
 val minecraftVersion = "1.21.4"
+
+/**
+ * Newest Paper API that `./gradlew checkLatestApi` checks the jars against. Paper 26.x needs Java 25, which
+ * Gradle downloads for that task only; the plugin itself stays Java 21 bytecode so it still loads on 1.21.4.
+ */
+val latestPaperApi = "26.3.build.264-stable"
+val latestApiJava = 25
 
 /**
  * Maximum heap for the runServer / runFolia dev servers. Override with `-PdevServerMemory=2G`
@@ -17,6 +27,16 @@ val minecraftVersion = "1.21.4"
  */
 val devServerMemory = providers.gradleProperty("devServerMemory").getOrElse("1G")
 val devServerJvmArgs = listOf("-Xms256M", "-Xmx$devServerMemory")
+
+/**
+ * Minecraft version the dev servers start, e.g. `-PdevServerVersion=26.3`. Defaults to [minecraftVersion].
+ * Other versions get their own folder (run-26.3/ and so on), because a world opened on a newer version can no
+ * longer be opened on an older one.
+ */
+val devServerVersion = providers.gradleProperty("devServerVersion").getOrElse(minecraftVersion)
+val devServerDir = if (devServerVersion == minecraftVersion) "run" else "run-$devServerVersion"
+/** Minecraft 26.x servers need Java 25; 1.21.x runs on Java 21. */
+val devServerJava = if ((devServerVersion.substringBefore('.').toIntOrNull() ?: 1) >= 26) latestApiJava else 21
 
 /**
  * Which edition `runServer` and `runFolia` start: `premium` (default) or `lite`, e.g. `-Pedition=lite`.
@@ -69,6 +89,20 @@ configurations {
     named("premiumTestRuntimeOnly") { extendsFrom(testRuntimeOnly.get()) }
 }
 
+/** Compile classpath of both editions, with the newest Paper API in place of the 1.21.4 one. */
+val latestApiClasspath: Configuration = configurations.create("latestApiClasspath") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    extendsFrom(configurations["premiumCompileOnly"], configurations["premiumImplementation"])
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_API))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, latestApiJava)
+    }
+}
+
 dependencies {
     // Provided by the server at runtime.
     compileOnly("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
@@ -93,6 +127,9 @@ dependencies {
     // Real JDBC drivers for the repository tests (the server provides them at runtime).
     testRuntimeOnly("org.xerial:sqlite-jdbc:3.47.1.0")
     testRuntimeOnly("com.mysql:mysql-connector-j:9.1.0")
+
+    // Only for `checkLatestApi`: the newest Paper API, which wins over the 1.21.4 one in that classpath.
+    latestApiClasspath("io.papermc.paper:paper-api:$latestPaperApi")
 
     // The SQLite and MySQL JDBC drivers are bundled by Paper/Folia, so they are not shaded.
 }
@@ -298,6 +335,53 @@ tasks {
     }
 }
 
+// ---------------------------------------------------------------------------------------------------------
+// Newest Minecraft versions
+//
+// `./gradlew checkLatestApi` proves the jars built against 1.21.4 also work on the newest Paper/Folia:
+//   compileLatestApi   compiles all sources against the newest Paper API (finds removed or changed API)
+//   linkLatestApi      resolves every server call in the built jars against it, the way the JVM does on load
+// ---------------------------------------------------------------------------------------------------------
+
+val latestJdk = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(latestApiJava)) }
+
+val compileLatestApi = tasks.register<JavaCompile>("compileLatestApi") {
+    group = "verification"
+    description = "Compiles ClaimMe against the newest Paper API ($latestPaperApi)."
+    javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(latestApiJava)) })
+    source(mainSource.java, premiumSource.java)
+    classpath = latestApiClasspath
+    destinationDirectory.set(layout.buildDirectory.dir("latest-api/classes"))
+    options.encoding = Charsets.UTF_8.name()
+    // The newest API is Java 25 bytecode, which javac reads only when targeting 25. The real jars stay on 21.
+    options.release.set(latestApiJava)
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:removal", "-Xlint:-classfile"))
+}
+
+val linkLatestApi = tasks.register<Exec>("linkLatestApi") {
+    group = "verification"
+    description = "Checks that the built Lite and Premium jars link against the newest Paper API."
+    val jars = files(liteJar.flatMap { it.archiveFile }, premiumJar.flatMap { it.archiveFile })
+    val tool = layout.projectDirectory.file("gradle/tools/ApiLinkCheck.java")
+    inputs.files(jars, latestApiClasspath, tool)
+    val marker = layout.buildDirectory.file("latest-api/link-check.ok")
+    outputs.file(marker)
+    val apiPath = latestApiClasspath.elements.map { set -> set.joinToString(File.pathSeparator) { it.asFile.absolutePath } }
+    val java = latestJdk.map { it.executablePath.asFile.absolutePath }
+    doFirst {
+        executable = java.get()
+        args(tool.asFile.absolutePath, apiPath.get())
+        args(jars.files.map { it.absolutePath })
+    }
+    doLast { marker.get().asFile.writeText("ok\n") }
+}
+
+tasks.register("checkLatestApi") {
+    group = "verification"
+    description = "Checks that ClaimMe builds and links against the newest Paper API ($latestPaperApi)."
+    dependsOn(compileLatestApi, linkLatestApi)
+}
+
 // Dev servers: the jar is chosen explicitly, so run-paper must not pick one itself.
 runPaper {
     disablePluginJarDetection()
@@ -305,9 +389,13 @@ runPaper {
 
 val devJar = if (devEdition == "lite") liteJar else premiumJar
 
+val devServerLauncher = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(devServerJava)) }
+
 tasks.runServer {
-    minecraftVersion(minecraftVersion)
+    minecraftVersion(devServerVersion)
     pluginJars(devJar.flatMap { it.archiveFile })
+    runDirectory(file(devServerDir))
+    javaLauncher.set(devServerLauncher)
     jvmArgs(devServerJvmArgs)
 }
 
@@ -316,15 +404,18 @@ tasks.runServer {
 tasks.register<RunServer>("runLiteServer") {
     group = "run paper"
     description = "Runs a Paper dev server with ClaimMe Lite."
-    minecraftVersion(minecraftVersion)
+    minecraftVersion(devServerVersion)
     pluginJars(liteJar.flatMap { it.archiveFile })
-    runDirectory(file("run"))
+    runDirectory(file(devServerDir))
+    javaLauncher.set(devServerLauncher)
     jvmArgs(devServerJvmArgs)
 }
 
 // `./gradlew runFolia` boots a Folia dev server with the plugin installed, to test region-threading.
 runPaper.folia.registerTask {
-    minecraftVersion(minecraftVersion)
+    minecraftVersion(devServerVersion)
     pluginJars(devJar.flatMap { it.archiveFile })
+    runDirectory(file(devServerDir))
+    javaLauncher.set(devServerLauncher)
     jvmArgs(devServerJvmArgs)
 }
