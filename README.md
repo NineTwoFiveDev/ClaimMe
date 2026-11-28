@@ -24,7 +24,7 @@ MySQL or MariaDB database they may create and drop `cmtest_` tables in.
 
 ## Project layout
 
-Phases 1 to 3 exist now. The rest show where later phases will go.
+Phases 1 to 4 exist now. The rest show where later phases will go.
 
 ```
 ClaimMe/
@@ -77,7 +77,18 @@ ClaimMe/
         │       ├── SqlDialect.java                  Upsert syntax, types, migration lock
         │       ├── SchemaMigrator.java, Migration.java, Migrations.java
         │       └── TableNames.java                  Validated table prefix
-        ├── listener/                Phase 4: ProtectionListener, entry/exit notifications
+        ├── protection/              Phase 4: decision logic
+        │   ├── ProtectionRules.java       Pure rules (roles, crossing, explosions, PvP), unit-tested
+        │   ├── ProtectionService.java     Claim lookups, bypass, throttled denial messages, owner names
+        │   ├── InteractionClassifier.java Block/entity/item -> permission needed
+        │   └── Culprits.java              Finds the player behind arrows, TNT, potions
+        ├── listener/                Phase 4: Bukkit events
+        │   ├── ProtectionListeners.java   Registers the whole suite
+        │   ├── BlockProtectionListener.java       Break, place, buckets, signs, fire, hanging, vehicles
+        │   ├── InteractProtectionListener.java    Containers, doors, switches, plates, frames, stands, mobs
+        │   ├── EntityProtectionListener.java      PvP, pets, villagers, potions, explosion damage
+        │   ├── EnvironmentProtectionListener.java Pistons, liquids, explosions, fire, griefing, spawns
+        │   └── ClaimNotificationListener.java     Entry/exit ActionBar
         ├── gui/                     Phase 5: ChunkMapMenu, ClaimSettingsMenu, TrustManagerMenu
         ├── visual/                  Phase 6: BorderVisualizer (PacketEvents / Display fallback)
         ├── economy/                 Phase 7: Vault upkeep, expiration task

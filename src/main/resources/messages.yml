@@ -3,7 +3,7 @@
 # Leave a message empty ('') to stop it from being sent.
 # Do not edit config-version.
 
-config-version: 2
+config-version: 3
 
 prefix: '<dark_gray>[<gradient:#5ee7df:#b490ca>ClaimMe</gradient>]</dark_gray> '
 
@@ -13,6 +13,8 @@ general:
   unknown-subcommand: '<prefix><red>Unknown subcommand. Usage: <white><usage></white></red>'
   reload-success: '<prefix><green>Configuration and messages reloaded in <white><time>ms</white>.</green>'
   reload-failed: '<prefix><red>Reload failed: <white><error></white>. Check the console.</red>'
+  # Shown as the owner of admin (server) claims.
+  server-name: 'the server'
   version: '<prefix><gray>Running <white>ClaimMe <version></white> on <white><platform></white>.</gray>'
 
 claim:
@@ -34,13 +36,14 @@ protection:
   denied-container: '<red>You cannot open containers in <white><owner></white>''s claim.</red>'
   denied-interact: '<red>You cannot use that in <white><owner></white>''s claim.</red>'
   denied-damage: '<red>You cannot harm that in <white><owner></white>''s claim.</red>'
+  denied-trade: '<red>You cannot trade with villagers in <white><owner></white>''s claim.</red>'
   denied-pvp: '<red>PvP is disabled in this claim.</red>'
 
+# <owner> is the claim owner's name, <claim> the claim's name.
 notifications:
   enter-claim: '<gray>Entering <white><owner></white>''s claim</gray>'
   enter-own-claim: '<green>Entering your claim</green>'
   leave-claim: '<gray>Leaving <white><owner></white>''s claim</gray>'
-  enter-wilderness: '<dark_gray>Wilderness</dark_gray>'
 
 trust:
   added: '<prefix><green><white><player></white> is now <white><role></white> in your claim.</green>'

@@ -5,6 +5,8 @@ import dev.ninetwofive.claimme.command.ClaimAdminCommand;
 import dev.ninetwofive.claimme.config.ConfigException;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
+import dev.ninetwofive.claimme.listener.ProtectionListeners;
+import dev.ninetwofive.claimme.protection.ProtectionService;
 import dev.ninetwofive.claimme.scheduler.TaskScheduler;
 import dev.ninetwofive.claimme.storage.ClaimRepositories;
 import dev.ninetwofive.claimme.storage.ClaimRepository;
@@ -65,6 +67,7 @@ public final class ClaimMePlugin extends JavaPlugin {
             return;
         }
 
+        ProtectionListeners.registerAll(this, new ProtectionService(cache, config), config);
         registerCommands(taskScheduler, config);
 
         long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
