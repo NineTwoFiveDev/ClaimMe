@@ -35,6 +35,17 @@ public interface BorderRenderer {
     void forget(@NotNull Player player);
 
     /**
+     * Returns whether this renderer must be called on every refresh even when nothing changed, because
+     * what it draws fades on its own (particles). Renderers that keep their drawing until told otherwise
+     * return {@code false}, and the visualizer skips refreshes where the view is unchanged.
+     *
+     * @return {@code true} to redraw every refresh
+     */
+    default boolean needsRedraw() {
+        return false;
+    }
+
+    /**
      * Returns a short name for logs.
      *
      * @return the name

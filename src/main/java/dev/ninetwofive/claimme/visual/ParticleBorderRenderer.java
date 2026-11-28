@@ -79,6 +79,11 @@ public final class ParticleBorderRenderer implements BorderRenderer {
     }
 
     @Override
+    public boolean needsRedraw() {
+        return true;
+    }
+
+    @Override
     public @NotNull String name() {
         return "particles";
     }

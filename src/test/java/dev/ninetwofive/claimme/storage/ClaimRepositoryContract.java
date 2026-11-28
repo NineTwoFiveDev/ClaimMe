@@ -136,6 +136,21 @@ abstract class ClaimRepositoryContract {
     }
 
     @Test
+    void savesWithoutChunkChangesLeaveChunkRowsAlone() {
+        UUID id = UUID.randomUUID();
+        UUID owner = UUID.randomUUID();
+        Set<ClaimChunk> chunks = Set.of(new ClaimChunk(WORLD, 0, 0), new ClaimChunk(WORLD, 0, 1));
+        get(repository.save(snapshot(id, owner, "before", 0, chunks, Map.of())));
+        ClaimSnapshot renamed = new ClaimSnapshot(id, owner, WORLD, "after", ClaimFlag.PVP.bit(), false,
+                Instant.now().truncatedTo(ChronoUnit.MILLIS), Set.of(), Map.of(), 0L, 0L, false);
+        get(repository.save(renamed));
+        ClaimSnapshot loaded = loadById().get(id);
+        assertEquals("after", loaded.name());
+        assertEquals(ClaimFlag.PVP.bit(), loaded.flagMask());
+        assertEquals(chunks, loaded.chunks(), "chunk rows were not touched");
+    }
+
+    @Test
     void deleteRemovesClaimWithChildren() {
         UUID keep = UUID.randomUUID();
         UUID gone = UUID.randomUUID();

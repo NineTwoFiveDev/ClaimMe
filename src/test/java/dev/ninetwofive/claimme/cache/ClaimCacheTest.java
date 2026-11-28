@@ -186,4 +186,20 @@ class ClaimCacheTest {
         assertEquals(indexed, fromClaims);
         assertEquals(indexed, cache.claimedChunkCount());
     }
+
+    @Test
+    void versionChangesAfterEveryWrite() {
+        ClaimCache cache = new ClaimCache();
+        UUID world = UUID.randomUUID();
+        Claim claim = Claim.create(UUID.randomUUID(), world, "v", 0);
+        long start = cache.version();
+        cache.register(claim);
+        long registered = cache.version();
+        assertTrue(registered > start);
+        cache.addChunk(claim, new ClaimChunk(world, 0, 0));
+        long added = cache.version();
+        assertTrue(added > registered);
+        cache.touch();
+        assertTrue(cache.version() > added);
+    }
 }

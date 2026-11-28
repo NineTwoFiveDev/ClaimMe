@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -22,14 +23,15 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Releases the claims of players who have not been online for {@code expiration.inactive-days}.
  *
- * <p>Runs every {@code expiration.check-interval-minutes} on the global thread. A player's last-seen time
- * comes from the server's own player data, so nothing extra is stored. The claim's creation time also
+ * <p>Runs every {@code expiration.check-interval-minutes}. A player's last-seen time comes from the server's
+ * own player data, which Paper reads from disk for offline players, so the scan runs on an async thread
+ * and only the releases hop to the global thread; a server with thousands of owners never stalls a tick. The claim's creation time also
  * counts as activity, so claims imported for players who never joined this server get a full period
  * before they expire. Admin claims never expire.</p>
  */
 public final class ExpirationTask {
 
-    private static final long FIRST_CHECK_TICKS = 20L * 60L * 2L;
+    private static final long FIRST_CHECK_SECONDS = 120L;
 
     private final ClaimCache cache;
     private final ClaimStorageService storage;
@@ -61,8 +63,8 @@ public final class ExpirationTask {
      */
     public void start() {
         if (task == null) {
-            long period = config.settings().expiration().checkIntervalMinutes() * 60L * 20L;
-            task = scheduler.runGlobalTimer(this::run, FIRST_CHECK_TICKS, Math.max(20L, period));
+            long period = Math.max(1L, config.settings().expiration().checkIntervalMinutes());
+            task = scheduler.runAsyncTimer(this::scan, FIRST_CHECK_SECONDS, period * 60L, TimeUnit.SECONDS);
         }
     }
 
@@ -77,9 +79,10 @@ public final class ExpirationTask {
     }
 
     /**
-     * Runs one expiry pass now. Must be called on the global thread.
+     * Runs one expiry pass: finds expired claims on the calling (async) thread, then releases them on the
+     * global thread.
      */
-    public void run() {
+    public void scan() {
         PluginSettings.Expiration settings = config.settings().expiration();
         if (settings.inactiveDays() <= 0) {
             return;
@@ -91,7 +94,7 @@ public final class ExpirationTask {
                 byOwner.computeIfAbsent(claim.ownerId(), ignored -> new ArrayList<>()).add(claim);
             }
         }
-        int released = 0;
+        List<Claim> expired = new ArrayList<>();
         for (Map.Entry<UUID, List<Claim>> entry : byOwner.entrySet()) {
             OfflinePlayer owner = Bukkit.getOfflinePlayer(entry.getKey());
             if (owner.isOnline()) {
@@ -100,14 +103,26 @@ public final class ExpirationTask {
             long lastSeen = owner.getLastSeen();
             for (Claim claim : entry.getValue()) {
                 if (UpkeepRules.isInactive(lastSeen, claim.createdAt().toEpochMilli(), now, settings.inactiveDays())) {
+                    expired.add(claim);
+                }
+            }
+        }
+        if (expired.isEmpty()) {
+            return;
+        }
+        scheduler.runGlobal(() -> {
+            int released = 0;
+            for (Claim claim : expired) {
+                // Skip claims that changed hands or were removed since the scan.
+                if (cache.getById(claim.id()).orElse(null) == claim && !Bukkit.getOfflinePlayer(claim.ownerId()).isOnline()) {
                     storage.delete(claim);
                     released++;
                 }
             }
-        }
-        if (released > 0) {
-            logger.info("Released " + released + " claim(s) of players inactive for " + settings.inactiveDays()
-                    + " days or more.");
-        }
+            if (released > 0) {
+                logger.info("Released " + released + " claim(s) of players inactive for " + settings.inactiveDays()
+                        + " days or more.");
+            }
+        });
     }
 }

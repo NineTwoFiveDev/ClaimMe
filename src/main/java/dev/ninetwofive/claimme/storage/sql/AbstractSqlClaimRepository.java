@@ -197,8 +197,10 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
              PreparedStatement clearMembers = connection.prepareStatement(
                      "DELETE FROM " + tables.members() + " WHERE claim_id = ?")) {
             for (ClaimSnapshot claim : batch) {
-                clearChunks.setString(1, claim.id().toString());
-                clearChunks.addBatch();
+                if (claim.chunksChanged()) {
+                    clearChunks.setString(1, claim.id().toString());
+                    clearChunks.addBatch();
+                }
                 clearMembers.setString(1, claim.id().toString());
                 clearMembers.addBatch();
             }
@@ -210,7 +212,8 @@ public abstract class AbstractSqlClaimRepository implements ClaimRepository {
                      + " (claim_id, player_id, role) VALUES (?, ?, ?)")) {
             for (ClaimSnapshot claim : batch) {
                 String claimId = claim.id().toString();
-                for (ClaimChunk chunk : claim.chunks()) {
+                // Unchanged chunk rows are left alone: a flag toggle on a 4,000-chunk claim writes one row.
+                for (ClaimChunk chunk : claim.chunksChanged() ? claim.chunks() : Set.<ClaimChunk>of()) {
                     chunkRows.setString(1, chunk.worldId().toString());
                     chunkRows.setInt(2, chunk.x());
                     chunkRows.setInt(3, chunk.z());

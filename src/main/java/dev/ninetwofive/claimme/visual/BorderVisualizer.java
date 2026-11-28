@@ -5,6 +5,8 @@ import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
 import dev.ninetwofive.claimme.scheduler.TaskHandle;
 import dev.ninetwofive.claimme.scheduler.TaskScheduler;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
@@ -205,6 +208,7 @@ public final class BorderVisualizer {
         if (!session.toggled && now > session.visibleUntil) {
             session.cancel();
             renderer.clear(player);
+            session.resetView();
             if (!session.toggled) {
                 sessions.remove(player.getUniqueId(), session);
             } else {
@@ -212,25 +216,56 @@ public final class BorderVisualizer {
             }
             return;
         }
-        draw(player);
+        draw(player, session);
     }
 
-    private void draw(@NotNull Player player) {
+    private void draw(@NotNull Player player, @NotNull Session session) {
         PluginSettings.Visuals visuals = visuals();
         Location at = player.getLocation();
         UUID worldId = player.getWorld().getUID();
+        int baseY = session.followHeight(at.getBlockY() - 1, ((Entity) player).isOnGround());
+        long version = cache.version();
+        // Walls are persistent: if the player is in the same 4x4 column, at the same wall height, and no
+        // claim changed, what they see is already right. Particles fade, so they are always redrawn.
+        if (!renderer.needsRedraw()
+                && session.sameView(worldId, at.getBlockX() >> 2, at.getBlockZ() >> 2, baseY, version)) {
+            return;
+        }
         int range = visuals.renderDistance();
         int radius = (range + 15) >> 4;
         double px = at.getX();
         double pz = at.getZ();
-        List<BorderEdge> edges = BorderGeometry.edges((cx, cz) -> cache.getClaimAt(worldId, cx, cz),
+        List<BorderEdge> all = BorderGeometry.edges((cx, cz) -> cache.getClaimAt(worldId, cx, cz),
                 player.getUniqueId(), at.getBlockX() >> 4, at.getBlockZ() >> 4, radius);
-        edges = edges.stream()
-                .filter(edge -> edge.distanceTo(px, pz) <= range)
-                .sorted(Comparator.comparingDouble(edge -> edge.distanceTo(px, pz)))
-                .limit(MAX_EDGES)
-                .toList();
-        renderer.render(player, edges, at.getBlockY() - 1);
+        List<BorderEdge> edges = nearest(all, px, pz, range);
+        renderer.render(player, edges, baseY);
+        session.rememberView(worldId, at.getBlockX() >> 2, at.getBlockZ() >> 2, baseY, version);
+    }
+
+    /**
+     * Keeps the edges within range, nearest first, at most {@link #MAX_EDGES}. Each distance is computed
+     * once rather than in every comparison.
+     */
+    private static @NotNull List<BorderEdge> nearest(@NotNull List<BorderEdge> edges, double px, double pz,
+                                                     int range) {
+        int count = edges.size();
+        double[] distances = new double[count];
+        Integer[] order = new Integer[count];
+        int kept = 0;
+        for (int i = 0; i < count; i++) {
+            double distance = edges.get(i).distanceTo(px, pz);
+            if (distance <= range) {
+                distances[i] = distance;
+                order[kept++] = i;
+            }
+        }
+        Arrays.sort(order, 0, kept, Comparator.comparingDouble(i -> distances[i]));
+        int limit = Math.min(kept, MAX_EDGES);
+        List<BorderEdge> result = new ArrayList<>(limit);
+        for (int i = 0; i < limit; i++) {
+            result.add(edges.get(order[i]));
+        }
+        return result;
     }
 
     private boolean isHoldingTool(@NotNull Player player) {
@@ -248,6 +283,43 @@ public final class BorderVisualizer {
         private volatile boolean toggled;
         private volatile long visibleUntil;
         private @Nullable TaskHandle task;
+
+        // Touched only from the viewer's own thread.
+        private int wallY = Integer.MIN_VALUE;
+        private @Nullable UUID viewWorld;
+        private int viewX;
+        private int viewZ;
+        private int viewY;
+        private long viewVersion = -1;
+
+        /**
+         * Returns the wall height to use. Walls follow the player once they land, or straight away for
+         * a climb or drop of two blocks or more, so they do not bob up and down with every jump.
+         */
+        private int followHeight(int target, boolean onGround) {
+            if (wallY == Integer.MIN_VALUE || Math.abs(target - wallY) >= 2 || (onGround && target != wallY)) {
+                wallY = target;
+            }
+            return wallY;
+        }
+
+        private boolean sameView(@NotNull UUID world, int x, int z, int y, long version) {
+            return world.equals(viewWorld) && x == viewX && z == viewZ && y == viewY && version == viewVersion;
+        }
+
+        private void rememberView(@NotNull UUID world, int x, int z, int y, long version) {
+            viewWorld = world;
+            viewX = x;
+            viewZ = z;
+            viewY = y;
+            viewVersion = version;
+        }
+
+        private void resetView() {
+            viewWorld = null;
+            viewVersion = -1;
+            wallY = Integer.MIN_VALUE;
+        }
 
         private synchronized void extend(long until) {
             if (until > visibleUntil) {

@@ -44,6 +44,7 @@ public final class Claim {
     private final Set<ClaimChunk> chunks = ConcurrentHashMap.newKeySet();
     private final Map<UUID, ClaimRole> members = new ConcurrentHashMap<>();
     private final AtomicBoolean dirty = new AtomicBoolean();
+    private final AtomicBoolean chunksDirty = new AtomicBoolean();
     private volatile long upkeepPaidAt;
     private volatile long upkeepUnpaidSince;
 
@@ -207,6 +208,7 @@ public final class Claim {
         requireSameWorld(chunk);
         boolean added = chunks.add(chunk);
         if (added) {
+            chunksDirty.set(true);
             markDirty();
         }
         return added;
@@ -222,6 +224,7 @@ public final class Claim {
     public boolean removeChunkInternal(@NotNull ClaimChunk chunk) {
         boolean removed = chunks.remove(chunk);
         if (removed) {
+            chunksDirty.set(true);
             markDirty();
         }
         return removed;
@@ -486,6 +489,23 @@ public final class Claim {
      */
     public boolean consumeDirty() {
         return dirty.getAndSet(false);
+    }
+
+    /**
+     * Clears the chunks-changed flag and reports whether it was set. Saves of claims whose chunks did not
+     * change (a flag toggle, a trust change, upkeep bookkeeping) skip rewriting the chunk rows.
+     *
+     * @return {@code true} if chunks were added or removed since the last save
+     */
+    public boolean consumeChunksDirty() {
+        return chunksDirty.getAndSet(false);
+    }
+
+    /**
+     * Marks the chunks as changed again, after a failed save.
+     */
+    public void markChunksDirty() {
+        chunksDirty.set(true);
     }
 
     // ------------------------------------------------------------------ object

@@ -31,6 +31,14 @@ import org.jetbrains.annotations.Nullable;
 public final class InteractionClassifier {
 
     /** Blocks that open a menu holding items but do not implement {@link InventoryHolder} as a block state. */
+    private static final byte UNKNOWN = 0;
+    private static final byte NONE = 1;
+    private static final ClaimPermission[] PERMISSIONS = ClaimPermission.values();
+    /** Per-material cache of {@link #forBlockUse}: 0 unknown, 1 none, otherwise permission ordinal + 2. */
+    private static final byte[] BLOCK_USE = new byte[Material.values().length];
+    /** Per-material cache of {@link #isBuildItem}: 0 unknown, 1 no, 2 yes. */
+    private static final byte[] BUILD_ITEM = new byte[Material.values().length];
+
     private static final Set<Material> EXTRA_CONTAINERS = EnumSet.of(Material.BEACON, Material.JUKEBOX,
             Material.LECTERN, Material.CHISELED_BOOKSHELF, Material.DECORATED_POT, Material.CRAFTER);
 
@@ -66,6 +74,21 @@ public final class InteractionClassifier {
      */
     public static @Nullable ClaimPermission forBlockUse(@NotNull Block block) {
         Material type = block.getType();
+        int index = type.ordinal();
+        byte cached = BLOCK_USE[index];
+        if (cached == UNKNOWN) {
+            cached = encode(classifyBlockUse(block, type));
+            // Benign race: every thread computes the same value for a material.
+            BLOCK_USE[index] = cached;
+        }
+        return decode(cached);
+    }
+
+    /**
+     * Classifies a block type. The answer depends only on the material (whether its block entity holds an
+     * inventory is a property of the type), so {@link #forBlockUse} caches it per material.
+     */
+    private static @Nullable ClaimPermission classifyBlockUse(@NotNull Block block, @NotNull Material type) {
         if (type == Material.ENDER_CHEST) {
             // Personal storage: everyone may open their own.
             return null;
@@ -116,6 +139,16 @@ public final class InteractionClassifier {
      * @return {@code true} if the use needs {@link ClaimPermission#BUILD}
      */
     public static boolean isBuildItem(@NotNull Material item) {
+        int index = item.ordinal();
+        byte cached = BUILD_ITEM[index];
+        if (cached == UNKNOWN) {
+            cached = classifyBuildItem(item) ? (byte) 2 : (byte) 1;
+            BUILD_ITEM[index] = cached;
+        }
+        return cached == 2;
+    }
+
+    private static boolean classifyBuildItem(@NotNull Material item) {
         return BUILD_ITEMS.contains(item) || Tag.ITEMS_HOES.isTagged(item) || Tag.ITEMS_SHOVELS.isTagged(item)
                 || Tag.ITEMS_AXES.isTagged(item) || Tag.ITEMS_BOATS.isTagged(item) || Tag.ITEMS_CHEST_BOATS.isTagged(item)
                 || item.name().endsWith("_SPAWN_EGG") || item.name().endsWith("_DYE");
@@ -182,6 +215,14 @@ public final class InteractionClassifier {
         }
         return entity instanceof Animals || entity instanceof AbstractVillager || entity instanceof Golem
                 || entity instanceof Allay || entity instanceof WaterMob || entity instanceof Tameable;
+    }
+
+    private static byte encode(@Nullable ClaimPermission permission) {
+        return permission == null ? NONE : (byte) (permission.ordinal() + 2);
+    }
+
+    private static @Nullable ClaimPermission decode(byte value) {
+        return value == NONE ? null : PERMISSIONS[value - 2];
     }
 
     private static boolean isTileContainer(@NotNull Block block) {

@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -43,6 +44,7 @@ public final class ClaimCache {
     private final Map<UUID, ConcurrentHashMap<Long, Claim>> chunkIndex = new ConcurrentHashMap<>();
     private final Map<UUID, Claim> claimsById = new ConcurrentHashMap<>();
     private final Map<UUID, Set<Claim>> claimsByOwner = new ConcurrentHashMap<>();
+    private final AtomicLong version = new AtomicLong();
 
     // ------------------------------------------------------------------ lookups (hot path)
 
@@ -249,6 +251,25 @@ public final class ClaimCache {
         return total;
     }
 
+    /**
+     * Returns a number that changes whenever any claim gains or loses chunks, is registered, removed or
+     * transferred, or {@link #touch()} is called. Lets callers such as the border visualizer skip work
+     * when nothing they depend on has changed.
+     *
+     * @return the current version
+     */
+    public long version() {
+        return version.get();
+    }
+
+    /**
+     * Bumps {@link #version()} after a change the cache cannot see itself, such as a trust change that
+     * alters how a claim looks to a player.
+     */
+    public void touch() {
+        version.incrementAndGet();
+    }
+
     // ------------------------------------------------------------------ writes
 
     /**
@@ -259,27 +280,32 @@ public final class ClaimCache {
      * @return {@link IndexResult.Success}, {@link IndexResult.Conflict} or {@link IndexResult.AlreadyRegistered}
      */
     public @NotNull IndexResult register(@NotNull Claim claim) {
-        Objects.requireNonNull(claim, "claim");
-        synchronized (claim) {
-            if (claimsById.putIfAbsent(claim.id(), claim) != null) {
-                return IndexResult.AlreadyRegistered.INSTANCE;
-            }
-            Map<Long, Claim> world = worldIndex(claim.worldId());
-            List<Long> placed = new ArrayList<>(claim.chunkCount());
-            for (ClaimChunk chunk : claim.chunks()) {
-                long key = chunk.key();
-                Claim existing = world.putIfAbsent(key, claim);
-                if (existing != null && existing != claim) {
-                    for (long undo : placed) {
-                        world.remove(undo, claim);
-                    }
-                    claimsById.remove(claim.id(), claim);
-                    return new IndexResult.Conflict(existing, chunk);
+        try {
+            Objects.requireNonNull(claim, "claim");
+            synchronized (claim) {
+                if (claimsById.putIfAbsent(claim.id(), claim) != null) {
+                    return IndexResult.AlreadyRegistered.INSTANCE;
                 }
-                placed.add(key);
+                Map<Long, Claim> world = worldIndex(claim.worldId());
+                List<Long> placed = new ArrayList<>(claim.chunkCount());
+                for (ClaimChunk chunk : claim.chunks()) {
+                    long key = chunk.key();
+                    Claim existing = world.putIfAbsent(key, claim);
+                    if (existing != null && existing != claim) {
+                        for (long undo : placed) {
+                            world.remove(undo, claim);
+                        }
+                        claimsById.remove(claim.id(), claim);
+                        return new IndexResult.Conflict(existing, chunk);
+                    }
+                    placed.add(key);
+                }
+                addToOwner(claim.ownerId(), claim);
+                return IndexResult.Success.INSTANCE;
             }
-            addToOwner(claim.ownerId(), claim);
-            return IndexResult.Success.INSTANCE;
+        } finally {
+            // After the change, so a reader that sees the new version also sees the new state.
+            version.incrementAndGet();
         }
     }
 
@@ -293,24 +319,29 @@ public final class ClaimCache {
      *         {@link IndexResult.NotRegistered}
      */
     public @NotNull IndexResult addChunk(@NotNull Claim claim, @NotNull ClaimChunk chunk) {
-        Objects.requireNonNull(claim, "claim");
-        Objects.requireNonNull(chunk, "chunk");
-        if (!claim.worldId().equals(chunk.worldId())) {
-            return IndexResult.WrongWorld.INSTANCE;
-        }
-        synchronized (claim) {
-            if (claimsById.get(claim.id()) != claim) {
-                return IndexResult.NotRegistered.INSTANCE;
+        try {
+            Objects.requireNonNull(claim, "claim");
+            Objects.requireNonNull(chunk, "chunk");
+            if (!claim.worldId().equals(chunk.worldId())) {
+                return IndexResult.WrongWorld.INSTANCE;
             }
-            Claim existing = worldIndex(chunk.worldId()).putIfAbsent(chunk.key(), claim);
-            if (existing == claim) {
-                return IndexResult.Unchanged.INSTANCE;
+            synchronized (claim) {
+                if (claimsById.get(claim.id()) != claim) {
+                    return IndexResult.NotRegistered.INSTANCE;
+                }
+                Claim existing = worldIndex(chunk.worldId()).putIfAbsent(chunk.key(), claim);
+                if (existing == claim) {
+                    return IndexResult.Unchanged.INSTANCE;
+                }
+                if (existing != null) {
+                    return new IndexResult.Conflict(existing, chunk);
+                }
+                claim.addChunkInternal(chunk);
+                return IndexResult.Success.INSTANCE;
             }
-            if (existing != null) {
-                return new IndexResult.Conflict(existing, chunk);
-            }
-            claim.addChunkInternal(chunk);
-            return IndexResult.Success.INSTANCE;
+        } finally {
+            // After the change, so a reader that sees the new version also sees the new state.
+            version.incrementAndGet();
         }
     }
 
@@ -323,19 +354,24 @@ public final class ClaimCache {
      * @return what happened
      */
     public @NotNull ChunkRemoval removeChunk(@NotNull Claim claim, @NotNull ClaimChunk chunk) {
-        Objects.requireNonNull(claim, "claim");
-        Objects.requireNonNull(chunk, "chunk");
-        synchronized (claim) {
-            Map<Long, Claim> world = chunkIndex.get(chunk.worldId());
-            if (world == null || !world.remove(chunk.key(), claim)) {
-                return ChunkRemoval.NOT_IN_CLAIM;
+        try {
+            Objects.requireNonNull(claim, "claim");
+            Objects.requireNonNull(chunk, "chunk");
+            synchronized (claim) {
+                Map<Long, Claim> world = chunkIndex.get(chunk.worldId());
+                if (world == null || !world.remove(chunk.key(), claim)) {
+                    return ChunkRemoval.NOT_IN_CLAIM;
+                }
+                claim.removeChunkInternal(chunk);
+                if (claim.chunkCount() == 0) {
+                    unregisterLocked(claim);
+                    return ChunkRemoval.CLAIM_DELETED;
+                }
+                return ChunkRemoval.REMOVED;
             }
-            claim.removeChunkInternal(chunk);
-            if (claim.chunkCount() == 0) {
-                unregisterLocked(claim);
-                return ChunkRemoval.CLAIM_DELETED;
-            }
-            return ChunkRemoval.REMOVED;
+        } finally {
+            // After the change, so a reader that sees the new version also sees the new state.
+            version.incrementAndGet();
         }
     }
 
@@ -347,9 +383,14 @@ public final class ClaimCache {
      * @return {@code true} if the claim was registered
      */
     public boolean unregister(@NotNull Claim claim) {
-        Objects.requireNonNull(claim, "claim");
-        synchronized (claim) {
-            return unregisterLocked(claim);
+        try {
+            Objects.requireNonNull(claim, "claim");
+            synchronized (claim) {
+                return unregisterLocked(claim);
+            }
+        } finally {
+            // After the change, so a reader that sees the new version also sees the new state.
+            version.incrementAndGet();
         }
     }
 
@@ -361,22 +402,27 @@ public final class ClaimCache {
      * @return {@code true} if the owner changed
      */
     public boolean transferOwnership(@NotNull Claim claim, @NotNull UUID newOwner) {
-        Objects.requireNonNull(claim, "claim");
-        Objects.requireNonNull(newOwner, "newOwner");
-        synchronized (claim) {
-            UUID previous = claim.ownerId();
-            if (previous.equals(newOwner)) {
-                return false;
+        try {
+            Objects.requireNonNull(claim, "claim");
+            Objects.requireNonNull(newOwner, "newOwner");
+            synchronized (claim) {
+                UUID previous = claim.ownerId();
+                if (previous.equals(newOwner)) {
+                    return false;
+                }
+                boolean registered = claimsById.get(claim.id()) == claim;
+                if (registered) {
+                    removeFromOwner(previous, claim);
+                }
+                claim.setOwnerInternal(newOwner);
+                if (registered) {
+                    addToOwner(newOwner, claim);
+                }
+                return true;
             }
-            boolean registered = claimsById.get(claim.id()) == claim;
-            if (registered) {
-                removeFromOwner(previous, claim);
-            }
-            claim.setOwnerInternal(newOwner);
-            if (registered) {
-                addToOwner(newOwner, claim);
-            }
-            return true;
+        } finally {
+            // After the change, so a reader that sees the new version also sees the new state.
+            version.incrementAndGet();
         }
     }
 
@@ -384,9 +430,14 @@ public final class ClaimCache {
      * Removes every claim from the cache. Used on shutdown and before a full reload from storage.
      */
     public void clear() {
-        chunkIndex.clear();
-        claimsById.clear();
-        claimsByOwner.clear();
+        try {
+            chunkIndex.clear();
+            claimsById.clear();
+            claimsByOwner.clear();
+        } finally {
+            // After the change, so a reader that sees the new version also sees the new state.
+            version.incrementAndGet();
+        }
     }
 
     // ------------------------------------------------------------------ internals

@@ -105,7 +105,7 @@ public final class ClaimStorageService {
         for (Claim claim : cache.allClaims()) {
             if (claim.consumeDirty()) {
                 dirty.add(claim);
-                snapshots.add(ClaimSnapshot.of(claim));
+                snapshots.add(ClaimSnapshot.of(claim, claim.consumeChunksDirty()));
             }
         }
         if (snapshots.isEmpty()) {
@@ -115,7 +115,12 @@ public final class ClaimStorageService {
                 .thenApply(ignored -> snapshots.size())
                 .whenComplete((count, error) -> {
                     if (error != null) {
-                        dirty.forEach(Claim::markDirty);
+                        for (int i = 0; i < dirty.size(); i++) {
+                            dirty.get(i).markDirty();
+                            if (snapshots.get(i).chunksChanged()) {
+                                dirty.get(i).markChunksDirty();
+                            }
+                        }
                         logger.log(Level.WARNING, "Autosave of " + dirty.size()
                                 + " claims failed; they will be retried.", error);
                     }
@@ -131,9 +136,13 @@ public final class ClaimStorageService {
     public @NotNull CompletableFuture<Void> save(@NotNull Claim claim) {
         Objects.requireNonNull(claim, "claim");
         claim.consumeDirty();
-        return repository.save(ClaimSnapshot.of(claim)).whenComplete((ignored, error) -> {
+        boolean chunksChanged = claim.consumeChunksDirty();
+        return repository.save(ClaimSnapshot.of(claim, chunksChanged)).whenComplete((ignored, error) -> {
             if (error != null) {
                 claim.markDirty();
+                if (chunksChanged) {
+                    claim.markChunksDirty();
+                }
             }
         });
     }

@@ -302,6 +302,7 @@ public final class ClaimService {
             return ActionResult.fail("trust.self");
         }
         claim.setRole(targetId, ClaimRole.TRUSTED);
+        cache.touch();
         storage.save(claim);
         return ActionResult.ok("trust.added", claim, Placeholder.unparsed("player", targetName),
                 Placeholder.component("role", config.messages().component("trust.roles.trusted")));
@@ -325,6 +326,7 @@ public final class ClaimService {
             return ActionResult.fail("trust.self");
         }
         claim.setRole(targetId, ClaimRole.VISITOR);
+        cache.touch();
         storage.save(claim);
         return ActionResult.ok("trust.removed", claim, Placeholder.unparsed("player", targetName));
     }

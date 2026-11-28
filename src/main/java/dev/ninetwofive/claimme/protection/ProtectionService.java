@@ -2,6 +2,7 @@ package dev.ninetwofive.claimme.protection;
 
 import dev.ninetwofive.claimme.cache.ClaimCache;
 import dev.ninetwofive.claimme.config.ConfigManager;
+import dev.ninetwofive.claimme.config.MessageService;
 import dev.ninetwofive.claimme.config.PluginSettings;
 import dev.ninetwofive.claimme.model.Claim;
 import dev.ninetwofive.claimme.model.ClaimPermission;
@@ -37,6 +38,8 @@ public final class ProtectionService {
     private final ConfigManager config;
     private final Map<UUID, Map<String, Long>> lastDenied = new ConcurrentHashMap<>();
     private final Map<UUID, String> names = new ConcurrentHashMap<>();
+    /** The admin-claim owner name, rendered once per loaded messages.yml rather than on every lookup. */
+    private volatile @Nullable ServerName serverName;
 
     /**
      * Creates the service.
@@ -169,7 +172,14 @@ public final class ProtectionService {
      */
     public @NotNull String ownerName(@NotNull Claim claim) {
         if (claim.isAdminClaim()) {
-            return PlainTextComponentSerializer.plainText().serialize(config.messages().component("general.server-name"));
+            MessageService messages = config.messages();
+            ServerName cached = serverName;
+            if (cached == null || cached.source != messages) {
+                cached = new ServerName(messages,
+                        PlainTextComponentSerializer.plainText().serialize(messages.component("general.server-name")));
+                serverName = cached;
+            }
+            return cached.name;
         }
         return playerName(claim.ownerId());
     }
@@ -207,5 +217,8 @@ public final class ProtectionService {
      */
     public void forget(@NotNull UUID playerId) {
         lastDenied.remove(playerId);
+    }
+
+    private record ServerName(@NotNull MessageService source, @NotNull String name) {
     }
 }
