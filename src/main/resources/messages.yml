@@ -82,8 +82,8 @@ flags:
   descriptions:
     pvp: 'Players can fight each other here.'
     mob-spawning: 'Mobs spawn naturally here.'
-    mob-griefing: 'Endermen, ravagers and other mobs can change blocks.'
-    explosions: 'TNT, creepers and withers can break blocks.'
+    mob-griefing: 'Creepers, withers, endermen, ravagers and other mobs can break or change blocks.'
+    explosions: 'TNT, beds and other explosions can break blocks. Creepers and withers also need mob griefing on.'
     fire-spread: 'Fire can spread and burn blocks.'
     liquid-flow-in: 'Water and lava from outside can flow in.'
     piston-push-in: 'Pistons outside can push blocks in.'

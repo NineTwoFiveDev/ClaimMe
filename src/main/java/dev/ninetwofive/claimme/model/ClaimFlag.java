@@ -22,7 +22,7 @@ public enum ClaimFlag {
     /** Hostile and passive mobs may spawn naturally. */
     MOB_SPAWNING("mob-spawning", true, Material.ZOMBIE_HEAD),
 
-    /** Endermen, ravagers and similar mobs may change blocks. */
+    /** Mobs may change blocks: endermen, ravagers, and creeper or wither blasts (which also need {@link #EXPLOSIONS}). */
     MOB_GRIEFING("mob-griefing", false, Material.ENDER_PEARL),
 
     /** TNT, creepers, withers and other explosions may destroy blocks. */

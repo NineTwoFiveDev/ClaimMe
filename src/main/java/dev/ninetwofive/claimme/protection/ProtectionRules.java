@@ -64,6 +64,19 @@ public final class ProtectionRules {
     }
 
     /**
+     * Returns whether an explosion set off by a mob (a creeper, wither, ghast fireball and the like) may
+     * destroy blocks in a claim. Players read such a blast as mob griefing, so it needs both the
+     * {@link ClaimFlag#EXPLOSIONS explosions} and {@link ClaimFlag#MOB_GRIEFING mob griefing} flags on.
+     *
+     * @param claim the claim at the block, or {@code null}
+     * @param force {@code protection.force-explosion-protection}
+     * @return {@code true} if allowed
+     */
+    public static boolean isMobExplosionAllowed(@Nullable Claim claim, boolean force) {
+        return isExplosionAllowed(claim, force) && isNaturalEventAllowed(claim, ClaimFlag.MOB_GRIEFING);
+    }
+
+    /**
      * Returns whether one player may hurt another. Both players' positions count, so nobody can shoot into
      * or out of a no-PvP claim.
      *

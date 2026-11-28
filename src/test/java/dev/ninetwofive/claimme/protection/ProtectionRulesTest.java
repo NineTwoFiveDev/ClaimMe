@@ -71,6 +71,18 @@ class ProtectionRulesTest {
     }
 
     @Test
+    void mobExplosionsAlsoNeedMobGriefing() {
+        Claim explosionsOnly = claim(alice, ClaimFlag.EXPLOSIONS);
+        Claim both = claim(alice, ClaimFlag.EXPLOSIONS, ClaimFlag.MOB_GRIEFING);
+        Claim griefOnly = claim(alice, ClaimFlag.MOB_GRIEFING);
+        assertFalse(ProtectionRules.isMobExplosionAllowed(explosionsOnly, false), "mob griefing off stops creepers");
+        assertFalse(ProtectionRules.isMobExplosionAllowed(griefOnly, false));
+        assertTrue(ProtectionRules.isMobExplosionAllowed(both, false));
+        assertFalse(ProtectionRules.isMobExplosionAllowed(both, true));
+        assertTrue(ProtectionRules.isMobExplosionAllowed(null, true));
+    }
+
+    @Test
     void pvpNeedsBothSidesToAllowIt() {
         Claim arena = claim(alice, ClaimFlag.PVP);
         Claim peaceful = claim(bob);

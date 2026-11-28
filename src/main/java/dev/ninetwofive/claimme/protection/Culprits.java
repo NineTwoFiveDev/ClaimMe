@@ -2,6 +2,7 @@ package dev.ninetwofive.claimme.protection;
 
 import org.bukkit.entity.AreaEffectCloud;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.TNTPrimed;
@@ -40,6 +41,20 @@ public final class Culprits {
             return asPlayer(cloud.getSource());
         }
         return null;
+    }
+
+    /**
+     * Returns whether a mob is behind an entity: the entity is a mob itself, such as a creeper or wither, or
+     * a projectile a mob fired, such as a ghast fireball or wither skull.
+     *
+     * @param entity the exploding or damaging entity
+     * @return {@code true} if a mob is responsible
+     */
+    public static boolean isMobBehind(@Nullable Entity entity) {
+        if (entity instanceof Mob) {
+            return true;
+        }
+        return entity instanceof Projectile projectile && projectile.getShooter() instanceof Mob;
     }
 
     private static @Nullable Player asPlayer(@Nullable ProjectileSource source) {

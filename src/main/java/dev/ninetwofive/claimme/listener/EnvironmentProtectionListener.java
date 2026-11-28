@@ -39,6 +39,7 @@ import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
+import org.bukkit.event.hanging.HangingBreakByEntityEvent;
 import org.bukkit.event.hanging.HangingBreakEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.jetbrains.annotations.NotNull;
@@ -156,28 +157,38 @@ public final class EnvironmentProtectionListener implements Listener {
                 return;
             }
         }
-        filterExplosion(event.blockList());
+        filterExplosion(event.blockList(), Culprits.isMobBehind(source));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplode(@NotNull BlockExplodeEvent event) {
-        filterExplosion(event.blockList());
+        filterExplosion(event.blockList(), false);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHangingBreak(@NotNull HangingBreakEvent event) {
-        if (event.getCause() == HangingBreakEvent.RemoveCause.EXPLOSION
-                && !ProtectionRules.isExplosionAllowed(protection.claimAt(event.getEntity().getLocation()), forceExplosions())) {
+        if (event.getCause() != HangingBreakEvent.RemoveCause.EXPLOSION) {
+            return;
+        }
+        Claim claim = protection.claimAt(event.getEntity().getLocation());
+        boolean mob = event instanceof HangingBreakByEntityEvent byEntity && Culprits.isMobBehind(byEntity.getRemover());
+        boolean allowed = mob ? ProtectionRules.isMobExplosionAllowed(claim, forceExplosions())
+                : ProtectionRules.isExplosionAllowed(claim, forceExplosions());
+        if (!allowed) {
             event.setCancelled(true);
         }
     }
 
-    private void filterExplosion(@NotNull List<Block> blocks) {
+    private void filterExplosion(@NotNull List<Block> blocks, boolean mob) {
         if (blocks.isEmpty()) {
             return;
         }
         boolean force = forceExplosions();
-        blocks.removeIf(block -> !ProtectionRules.isExplosionAllowed(protection.claimAt(block), force));
+        blocks.removeIf(block -> {
+            Claim claim = protection.claimAt(block);
+            return mob ? !ProtectionRules.isMobExplosionAllowed(claim, force)
+                    : !ProtectionRules.isExplosionAllowed(claim, force);
+        });
     }
 
     private boolean forceExplosions() {
