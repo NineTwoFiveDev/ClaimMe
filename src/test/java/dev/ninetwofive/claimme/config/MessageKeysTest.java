@@ -3,9 +3,10 @@ package dev.ninetwofive.claimme.config;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.dejvokep.boostedyaml.YamlDocument;
-import dev.ninetwofive.claimme.gui.ChunkMapLayout;
+import dev.ninetwofive.claimme.gui.ClaimHomeMenu;
 import dev.ninetwofive.claimme.model.ClaimFlag;
 import dev.ninetwofive.claimme.model.ClaimRole;
+import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,39 +21,37 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Every message key the code uses must exist in the bundled messages.yml, or players would see raw keys.
+ * Runs once per edition: Lite checks src/main against the Lite messages.yml, Premium checks src/main and
+ * src/premium against the Premium one.
  */
-class MessageKeysTest {
+public class MessageKeysTest {
 
     private static final Pattern KEY_LITERAL = Pattern.compile(
             "\"((?:general|claim|protection|notifications|trust|flags|visuals|economy|admin|anchor|gui)\\.[a-z0-9.\\-]+)\"");
 
+    /**
+     * Loads the bundled messages.yml of the edition under test.
+     *
+     * @return the document
+     * @throws Exception if it cannot be read
+     */
+    public static YamlDocument bundledMessages() throws Exception {
+        try (InputStream in = MessageKeysTest.class.getResourceAsStream("/messages.yml")) {
+            return YamlDocument.create(in);
+        }
+    }
+
     @Test
     void everyReferencedKeyExists() throws Exception {
-        YamlDocument messages;
-        try (InputStream in = getClass().getResourceAsStream("/messages.yml")) {
-            messages = YamlDocument.create(in);
-        }
+        YamlDocument messages = bundledMessages();
         Set<String> referenced = new TreeSet<>();
-        try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
-            // PluginSettings reads config.yml keys, which share some section names with messages.yml.
-            for (Path file : files.filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> !path.getFileName().toString().equals("PluginSettings.java")).toList()) {
-                Matcher matcher = KEY_LITERAL.matcher(Files.readString(file));
-                while (matcher.find()) {
-                    String key = matcher.group(1);
-                    if (!key.endsWith(".")) {
-                        referenced.add(key);
-                    }
-                }
-            }
+        for (String root : System.getProperty("claimme.sources", "src/main/java").split(File.pathSeparator)) {
+            collectKeys(Path.of(root), referenced);
         }
         // Keys built at runtime.
-        for (String state : List.of("wilderness", "own", "trusted", "other", "admin")) {
-            referenced.add("gui.chunk-map." + state + ".name");
-            referenced.add("gui.chunk-map." + state + ".lore");
-        }
-        for (ChunkMapLayout.Facing facing : ChunkMapLayout.Facing.values()) {
-            referenced.add("gui.directions." + facing.key());
+        for (String state : ClaimHomeMenu.CHUNK_STATES) {
+            referenced.add("gui.home." + state + ".name");
+            referenced.add("gui.home." + state + ".lore");
         }
         for (ClaimFlag flag : ClaimFlag.values()) {
             referenced.add(flag.messageKey());
@@ -69,5 +68,21 @@ class MessageKeysTest {
         }
         assertTrue(missing.isEmpty(), "messages.yml is missing: " + missing);
         assertTrue(referenced.size() > 60, "expected many keys, found " + referenced.size());
+    }
+
+    private static void collectKeys(Path root, Set<String> referenced) throws Exception {
+        try (Stream<Path> files = Files.walk(root)) {
+            // PluginSettings reads config.yml keys, which share some section names with messages.yml.
+            for (Path file : files.filter(path -> path.toString().endsWith(".java"))
+                    .filter(path -> !path.getFileName().toString().equals("PluginSettings.java")).toList()) {
+                Matcher matcher = KEY_LITERAL.matcher(Files.readString(file));
+                while (matcher.find()) {
+                    String key = matcher.group(1);
+                    if (!key.endsWith(".")) {
+                        referenced.add(key);
+                    }
+                }
+            }
+        }
     }
 }

@@ -62,7 +62,7 @@ claims:
   require-adjacent-chunks: true
 
 claim-tool:
-  # Holding this item shows claim borders. Right-click with it to open the chunk map.
+  # Holding this item shows claim borders. Right-click with it to open the claim menu.
   material: GOLDEN_SHOVEL
 
 claim-anchor:
@@ -78,32 +78,36 @@ claim-anchor:
   give-on-first-join: true
 
 visuals:
+# >>> premium
   # display:  glowing walls made of Paper's built-in display entities, shown only to the viewer.
   #           Not saved to disk, no hitbox, no AI.
   # particle: coloured dust particles instead of walls.
   border-mode: display
+# <<< premium
   # Borders show while a player holds the claim tool, after claiming or unclaiming, and while
-  # toggled on with /claim borders or the map button. This is how long they stay after the tool is
+  # toggled on with /claim borders or the menu button. This is how long they stay after the tool is
   # put away or after a claim change.
   duration-seconds: 10
-  # Maximum distance, in blocks, at which border walls are drawn (8 - 128).
+  # Maximum distance, in blocks, at which borders are drawn (8 - 128).
   render-distance: 48
   # Ticks between border updates (20 ticks = 1 second). Lower follows the player more smoothly.
   refresh-ticks: 10
-  # Height of the border walls in blocks, starting one block below the player's feet.
+  # Height of the borders in blocks, starting one block below the player's feet.
   wall-height: 3
-  # Glow colours (hex) for each relationship to the claim.
+  # Border colours (hex) for each relationship to the claim.
   colors:
     own: '#55FF55'
     trusted: '#55FFFF'
     other: '#FF5555'
     admin: '#FFAA00'
+# >>> premium
   # Blocks the walls are made of. Any block works; stained glass keeps them see-through.
   blocks:
     own: LIME_STAINED_GLASS
     trusted: LIGHT_BLUE_STAINED_GLASS
     other: RED_STAINED_GLASS
     admin: ORANGE_STAINED_GLASS
+# <<< premium
 
 notifications:
   # Show an ActionBar message when entering or leaving a claim.
@@ -128,6 +132,7 @@ protection:
   # Protect claims from TNT, creepers and withers regardless of the explosions flag.
   force-explosion-protection: false
 
+# >>> premium
 economy:
   # Requires Vault and an economy plugin.
   enabled: false
@@ -149,12 +154,15 @@ expiration:
   # How often the expiration check runs.
   check-interval-minutes: 60
 
+# <<< premium
 gui:
   # Play click sounds in menus.
   sounds: true
+# >>> premium
   chunk-map:
     # Rotate the 9x5 chunk map so "up" is the direction the player faces.
     follow-player-facing: true
+# <<< premium
 
 hooks:
   placeholderapi: true

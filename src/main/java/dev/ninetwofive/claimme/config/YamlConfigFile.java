@@ -6,6 +6,7 @@ import dev.dejvokep.boostedyaml.settings.dumper.DumperSettings;
 import dev.dejvokep.boostedyaml.settings.general.GeneralSettings;
 import dev.dejvokep.boostedyaml.settings.loader.LoaderSettings;
 import dev.dejvokep.boostedyaml.settings.updater.UpdaterSettings;
+import dev.dejvokep.boostedyaml.updater.Updater;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,6 +38,28 @@ public final class YamlConfigFile {
                     "4", Map.of("claims.chunks-per-hour-played", "claims.chunks-per-interval")));
 
     private YamlConfigFile() {
+    }
+
+    private static final GeneralSettings GENERAL_SETTINGS = GeneralSettings.builder().setUseDefaults(true).build();
+
+    /**
+     * Adds options that the bundled file has and the server's file lacks, keeping every existing value and
+     * comment. The versioned update only runs when {@code config-version} goes up, so without this a
+     * server that swaps the Lite jar for Premium (same version, more options) would never see the
+     * Premium options in its files.
+     *
+     * @param document a document loaded with its bundled defaults
+     * @return {@code true} if anything was added and the file should be saved
+     * @throws IOException if the merge fails
+     */
+    static boolean addMissingDefaults(@NotNull YamlDocument document) throws IOException {
+        YamlDocument defaults = document.getDefaults();
+        if (defaults == null) {
+            return false;
+        }
+        String before = document.dump();
+        Updater.update(document, defaults, UpdaterSettings.builder().setKeepAll(true).build(), GENERAL_SETTINGS);
+        return !before.equals(document.dump());
     }
 
     /**
@@ -71,13 +94,17 @@ public final class YamlConfigFile {
             if (defaults == null) {
                 throw new IOException("Bundled resource " + fileName + " is missing from the plugin JAR");
             }
-            return YamlDocument.create(
+            YamlDocument document = YamlDocument.create(
                     file,
                     defaults,
-                    GeneralSettings.builder().setUseDefaults(true).build(),
+                    GENERAL_SETTINGS,
                     LoaderSettings.builder().setAutoUpdate(true).build(),
                     DumperSettings.DEFAULT,
                     updaterSettings(fileName));
+            if (addMissingDefaults(document)) {
+                document.save();
+            }
+            return document;
         } catch (IOException | RuntimeException e) {
             throw new ConfigException("Could not load " + fileName + ": " + e.getMessage(), e);
         }

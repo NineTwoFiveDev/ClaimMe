@@ -25,7 +25,7 @@ import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
 import org.bukkit.event.vehicle.VehicleDestroyEvent;
 import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectTypeCategory;
+import org.bukkit.potion.PotionEffectType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -190,7 +190,7 @@ public final class EntityProtectionListener implements Listener {
             return false;
         }
         for (PotionEffect effect : effects) {
-            if (effect.getType().getCategory() == PotionEffectTypeCategory.HARMFUL) {
+            if (effect.getType().getEffectCategory() == PotionEffectType.Category.HARMFUL) {
                 return true;
             }
         }

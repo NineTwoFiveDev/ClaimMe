@@ -19,7 +19,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -52,29 +51,21 @@ public final class BorderVisualizer {
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
 
     /**
-     * Creates the visualizer and picks a renderer from {@code visuals.border-mode}: built-in display
-     * entities (the default) or particles.
+     * Creates the visualizer.
      *
-     * @param plugin              the plugin
-     * @param cache               claim cache
-     * @param config              configuration
-     * @param scheduler           task scheduler
-     * @param logger              logger for the renderer choice
+     * @param cache     claim cache
+     * @param config    configuration
+     * @param scheduler task scheduler
+     * @param renderer  how borders are drawn, or {@code null} for particles
+     * @param logger    logger for the renderer choice
      */
-    public BorderVisualizer(@NotNull Plugin plugin, @NotNull ClaimCache cache, @NotNull ConfigManager config, @NotNull TaskScheduler scheduler,
-                            @NotNull Logger logger) {
+    public BorderVisualizer(@NotNull ClaimCache cache, @NotNull ConfigManager config, @NotNull TaskScheduler scheduler,
+                            @Nullable BorderRenderer renderer, @NotNull Logger logger) {
         this.cache = Objects.requireNonNull(cache, "cache");
         this.config = Objects.requireNonNull(config, "config");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
-        this.renderer = chooseRenderer(Objects.requireNonNull(plugin, "plugin"));
-        logger.info("Claim borders are drawn with " + renderer.name() + ".");
-    }
-
-    private @NotNull BorderRenderer chooseRenderer(@NotNull Plugin plugin) {
-        return switch (config.settings().visuals().borderMode()) {
-            case DISPLAY -> new DisplayBorderRenderer(plugin, scheduler, this::visuals);
-            case PARTICLE -> new ParticleBorderRenderer(this::visuals);
-        };
+        this.renderer = renderer != null ? renderer : new ParticleBorderRenderer(this::visuals);
+        logger.info("Claim borders are drawn with " + this.renderer.name() + ".");
     }
 
     private @NotNull PluginSettings.Visuals visuals() {

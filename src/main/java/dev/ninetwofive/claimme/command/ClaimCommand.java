@@ -1,6 +1,5 @@
 package dev.ninetwofive.claimme.command;
 
-import dev.ninetwofive.claimme.gui.ChunkMapMenu;
 import dev.ninetwofive.claimme.gui.MenuContext;
 import java.util.List;
 import java.util.Locale;
@@ -13,7 +12,7 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * {@code /claim}: opens the chunk map. Everything else happens in the menus, so this is the only player
+ * {@code /claim}: opens the main claim menu (the chunk map in Premium). Everything else happens in the menus, so this is the only player
  * command, for people who prefer typing to holding the claim tool.
  */
 public final class ClaimCommand implements TabExecutor {
@@ -40,7 +39,7 @@ public final class ClaimCommand implements TabExecutor {
             return true;
         }
         if (args.length == 0) {
-            new ChunkMapMenu(menus, player).open();
+            menus.mainMenu(player).open();
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);

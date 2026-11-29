@@ -5,7 +5,6 @@ import dev.ninetwofive.claimme.claim.ClaimAnchors;
 import dev.ninetwofive.claimme.claim.ClaimService;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
-import dev.ninetwofive.claimme.gui.ChunkMapMenu;
 import dev.ninetwofive.claimme.gui.ClaimSettingsMenu;
 import dev.ninetwofive.claimme.gui.MenuContext;
 import dev.ninetwofive.claimme.model.Claim;
@@ -33,7 +32,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The zero-command entry points: the claim tool opens the chunk map, and the Claim Anchor claims the chunk
+ * The zero-command entry points: the claim tool opens the main claim menu, and the Claim Anchor claims the chunk
  * it is placed in and opens the claim's settings when right-clicked. New players get an anchor on first join.
  */
 public final class ClaimItemListener implements Listener {
@@ -81,7 +80,7 @@ public final class ClaimItemListener implements Listener {
             if (claim != null && claims.canManage(player, claim)) {
                 new ClaimSettingsMenu(menus, player, claim).open();
             } else {
-                new ChunkMapMenu(menus, player).open();
+                menus.mainMenu(player).open();
             }
             return;
         }
@@ -90,7 +89,7 @@ public final class ClaimItemListener implements Listener {
                 && player.hasPermission("claimme.use")) {
             event.setUseItemInHand(Result.DENY);
             event.setUseInteractedBlock(Result.DENY);
-            new ChunkMapMenu(menus, player).open();
+            menus.mainMenu(player).open();
         }
     }
 

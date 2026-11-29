@@ -1,16 +1,23 @@
 package dev.ninetwofive.claimme.economy;
 
+import dev.ninetwofive.claimme.claim.ActionResult;
+import dev.ninetwofive.claimme.claim.ClaimPricing;
 import dev.ninetwofive.claimme.config.ConfigManager;
 import dev.ninetwofive.claimme.config.PluginSettings;
+import dev.ninetwofive.claimme.model.Claim;
 import java.util.Objects;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Claim prices and refunds, on top of an {@link EconomyHook}. Everything is free when
  * {@code economy.enabled} is off or no economy plugin is installed.
  */
-public final class EconomyService {
+public final class EconomyService implements ClaimPricing {
 
     private final ConfigManager config;
     private final EconomyHook hook;
@@ -120,6 +127,41 @@ public final class EconomyService {
      */
     public @NotNull String format(double amount) {
         return hook.format(amount);
+    }
+
+    @Override
+    public @Nullable ActionResult checkAffordable(@NotNull Player player) {
+        double price = chunkPrice();
+        return canAfford(player, price) ? null : cannotAfford(price);
+    }
+
+    @Override
+    public @Nullable ActionResult chargeForChunk(@NotNull Player player) {
+        double price = chunkPrice();
+        if (!charge(player, price)) {
+            return cannotAfford(price);
+        }
+        if (price > 0) {
+            config.messages().send(player, "economy.claim-charged", Placeholder.unparsed("cost", format(price)));
+        }
+        return null;
+    }
+
+    @Override
+    public void refund(@NotNull Player actor, @NotNull Claim claim, int chunks) {
+        double amount = refundFor(chunks);
+        if (claim.isAdminClaim() || amount <= 0) {
+            return;
+        }
+        OfflinePlayer owner = actor.getUniqueId().equals(claim.ownerId())
+                ? actor : Bukkit.getOfflinePlayer(claim.ownerId());
+        if (pay(owner, amount) && owner == actor) {
+            config.messages().send(actor, "economy.refunded", Placeholder.unparsed("cost", format(amount)));
+        }
+    }
+
+    private @NotNull ActionResult cannotAfford(double price) {
+        return ActionResult.fail("economy.cannot-afford", Placeholder.unparsed("cost", format(price)));
     }
 
     private @NotNull PluginSettings.Economy settings() {
