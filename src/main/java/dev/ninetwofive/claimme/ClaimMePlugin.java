@@ -1,5 +1,7 @@
 package dev.ninetwofive.claimme;
 
+import dev.ninetwofive.claimme.api.ClaimMeApi;
+import dev.ninetwofive.claimme.apiimpl.CacheBackedClaimMeApi;
 import dev.ninetwofive.claimme.cache.ClaimCache;
 import dev.ninetwofive.claimme.claim.ClaimAnchors;
 import dev.ninetwofive.claimme.claim.ClaimService;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -100,6 +103,9 @@ public final class ClaimMePlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ClaimItemListener(menus, new ClaimAnchors(this)), this);
         registerCommands(taskScheduler, config, menus, edition.adminSubcommands(context));
         edition.enable(context, menus);
+        // Last, so other plugins only see the API once every claim is loaded and protection is live.
+        getServer().getServicesManager().register(ClaimMeApi.class, new CacheBackedClaimMeApi(cache), this,
+                ServicePriority.Normal);
 
         long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
         getLogger().info("ClaimMe " + edition.name() + " enabled on " + taskScheduler.platform().displayName() + " in "
@@ -108,6 +114,7 @@ public final class ClaimMePlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        getServer().getServicesManager().unregisterAll(this);
         BorderVisualizer visualizer = this.borders;
         if (visualizer != null) {
             visualizer.shutdown(getServer().getOnlinePlayers());

@@ -221,6 +221,33 @@ public final class ClaimCache {
     }
 
     /**
+     * Returns whether any claim has a chunk within {@code radius} chunks (square area) of a chunk,
+     * skipping claims owned by {@code ignoreOwner}. Allocates nothing and stops at the first match.
+     * Backs the public {@code ClaimMeApi#hasClaimWithin}.
+     *
+     * @param chunk       the centre chunk
+     * @param radius      the radius in chunks, clamped to 0..{@link #MAX_QUERY_RADIUS}
+     * @param ignoreOwner claims owned by this player are not counted; {@code null} counts every claim
+     * @return {@code true} if a counted claim is in the area
+     */
+    public boolean hasClaimWithin(@NotNull ClaimChunk chunk, int radius, @Nullable UUID ignoreOwner) {
+        Map<Long, Claim> world = chunkIndex.get(chunk.worldId());
+        if (world == null || world.isEmpty()) {
+            return false;
+        }
+        int r = Math.clamp(radius, 0, MAX_QUERY_RADIUS);
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                Claim claim = world.get(ClaimChunk.pack(chunk.x() + dx, chunk.z() + dz));
+                if (claim != null && (ignoreOwner == null || !claim.ownerId().equals(ignoreOwner))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Returns a live, read-only view of every loaded claim.
      *
      * @return all claims

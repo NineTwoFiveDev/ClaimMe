@@ -73,6 +73,31 @@ When a new Minecraft version ships, bump `latestPaperApi` and run it.
 The MySQL tests are skipped unless `CLAIMME_TEST_MYSQL=host:port:database:user:password` points at a
 MySQL or MariaDB database they may create and drop `cmtest_` tables in.
 
+## Developer API
+
+Other plugins can read claims through `dev.ninetwofive.claimme.api.ClaimMeApi`, which both editions
+register with Bukkit's ServicesManager once claims are loaded. Only the `api` package is supported for
+use outside ClaimMe; everything else may change between releases.
+
+```kotlin
+repositories { maven("https://jitpack.io") }
+dependencies { compileOnly("com.github.NineTwoFiveDev:ClaimMe:<tag or commit>") }
+```
+
+```java
+// plugin.yml: softdepend: [ClaimMe]
+ClaimMeApi claims = ClaimMeApi.get();          // null if ClaimMe isn't enabled
+if (claims != null && !claims.hasClaimWithin(world.getUID(), chunkX, chunkZ, 2, null)) {
+    // no claim within 2 chunks
+}
+```
+
+Every method is safe from any thread, including async and Folia region threads. Area queries cover a
+square of chunks and clamp the radius to `maxQueryRadius()` (32). `claimAt` and `claimsNear` return
+immutable `ClaimInfo` snapshots. `isClaimed` and `hasClaimWithin` allocate nothing. `dataVersion()`
+changes whenever a claim is created, deleted, resized, transferred or has its trust changed.
+`apiVersion()` goes up whenever methods are added.
+
 ## Project layout
 
 All seven phases are in place.
@@ -93,6 +118,12 @@ ClaimMe/
         │   └── messages.yml             MiniMessage strings
         └── java/dev/ninetwofive/claimme/
             ├── ClaimMePlugin.java       Entry point and service wiring
+            ├── api/                     Public, read-only API for other plugins (see Developer API)
+            │   ├── ClaimMeApi.java      Claim lookups and area checks, safe from any thread
+            │   ├── ClaimInfo.java       Immutable claim snapshot
+            │   └── ChunkCoord.java
+            ├── apiimpl/
+            │   └── CacheBackedClaimMeApi.java  Registered with the ServicesManager, backed by ClaimCache
             ├── util/
             │   └── ServerPlatform.java  Paper vs Folia detection
             ├── scheduler/               Phase 1: the only place tasks are scheduled
