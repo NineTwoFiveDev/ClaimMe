@@ -90,7 +90,7 @@ public final class ClaimService {
         PluginSettings.Claims claims = config.settings().claims();
         return ClaimLimits.maxChunks(claims.startingChunks(), claims.chunksPerInterval(), claims.earnIntervalMinutes(),
                 player.getStatistic(Statistic.PLAY_ONE_MINUTE), claims.maxChunksPerPlayer(),
-                ClaimLimits.chunkPermission(player));
+                ClaimLimits.chunkOverride(player));
     }
 
     /**
@@ -103,7 +103,7 @@ public final class ClaimService {
         if (protection.canBypass(player)) {
             return ClaimLimits.UNLIMITED;
         }
-        return ClaimLimits.maxClaims(config.settings().claims().maxClaimsPerPlayer(), ClaimLimits.claimPermission(player));
+        return ClaimLimits.maxClaims(config.settings().claims().maxClaimsPerPlayer(), ClaimLimits.claimOverride(player));
     }
 
     // ------------------------------------------------------------------ claim / unclaim

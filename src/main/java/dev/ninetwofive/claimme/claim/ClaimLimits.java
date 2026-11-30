@@ -2,6 +2,7 @@ package dev.ninetwofive.claimme.claim;
 
 import java.util.Locale;
 import java.util.OptionalInt;
+import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.permissions.Permissible;
 import org.jetbrains.annotations.NotNull;
@@ -10,9 +11,10 @@ import org.jetbrains.annotations.NotNull;
  * How many chunks and claims a player may have.
  *
  * <p>Chunks: {@code starting-chunks} plus {@code chunks-per-interval} for every full {@code earn-interval-minutes} played, capped
- * at {@code max-chunks-per-player}. A {@code claimme.chunks.<n>} permission replaces the whole calculation
- * with a fixed {@code n} (the highest one wins). Claims: {@code max-claims-per-player}, or
- * {@code claimme.claims.<n>}. A limit of 0 means unlimited.</p>
+ * at {@code max-chunks-per-player}. A fixed allowance replaces the whole calculation: with NineTwoFivePermissions,
+ * meta {@code claimme.chunks}, then {@code claimme.chunks.unlimited}, then the highest {@code claimme.chunks.<n>} it
+ * grants; otherwise the highest {@code claimme.chunks.<n>} Bukkit permission. Claims work the same way with
+ * {@code claimme.claims}, over {@code max-claims-per-player}. A limit of 0 means unlimited.</p>
  */
 public final class ClaimLimits {
 
@@ -22,8 +24,13 @@ public final class ClaimLimits {
     /** Server ticks in one hour at 20 TPS, the unit of {@code Statistic.PLAY_ONE_MINUTE}. */
     public static final long TICKS_PER_MINUTE = 1_200L;
 
-    private static final String CHUNK_PERMISSION_PREFIX = "claimme.chunks.";
-    private static final String CLAIM_PERMISSION_PREFIX = "claimme.claims.";
+    /** Limit key for the chunk allowance: meta {@code claimme.chunks} or permission {@code claimme.chunks.<n>}. */
+    public static final String CHUNK_KEY = "claimme.chunks";
+    /** Limit key for the claim count: meta {@code claimme.claims} or permission {@code claimme.claims.<n>}. */
+    public static final String CLAIM_KEY = "claimme.claims";
+
+    private static final String CHUNK_PERMISSION_PREFIX = CHUNK_KEY + ".";
+    private static final String CLAIM_PERMISSION_PREFIX = CLAIM_KEY + ".";
 
     private ClaimLimits() {
     }
@@ -73,6 +80,30 @@ public final class ClaimLimits {
     public static int maxClaims(int maxClaims, @NotNull OptionalInt permissionOverride) {
         int value = permissionOverride.orElse(maxClaims);
         return value <= 0 ? UNLIMITED : value;
+    }
+
+    /**
+     * Returns the player's fixed chunk allowance: from NineTwoFivePermissions when it sets one (meta
+     * {@code claimme.chunks} or a node), otherwise the highest {@code claimme.chunks.<n>} Bukkit permission.
+     *
+     * @param player the player
+     * @return the value, 0 for unlimited, if any
+     */
+    public static @NotNull OptionalInt chunkOverride(@NotNull Player player) {
+        OptionalInt fromPermissions = PermissionsLimits.override(player, CHUNK_KEY);
+        return fromPermissions.isPresent() ? fromPermissions : chunkPermission(player);
+    }
+
+    /**
+     * Returns the player's claim-count override: from NineTwoFivePermissions when it sets one (meta
+     * {@code claimme.claims} or a node), otherwise the highest {@code claimme.claims.<n>} Bukkit permission.
+     *
+     * @param player the player
+     * @return the value, 0 for unlimited, if any
+     */
+    public static @NotNull OptionalInt claimOverride(@NotNull Player player) {
+        OptionalInt fromPermissions = PermissionsLimits.override(player, CLAIM_KEY);
+        return fromPermissions.isPresent() ? fromPermissions : claimPermission(player);
     }
 
     /**

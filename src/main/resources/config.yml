@@ -52,9 +52,12 @@ claims:
   chunks-per-interval: 1
   # Minutes of play time per earning interval. 60 = one interval per hour, 30 = every half hour.
   earn-interval-minutes: 60
-  # Hard limit on chunks per player (0 = unlimited). Permission claimme.chunks.<n> overrides it.
+  # Hard limit on chunks per player (0 = unlimited). A fixed allowance replaces the whole calculation:
+  # NineTwoFivePermissions meta claimme.chunks=<n> (for example /perm group vip meta set claimme.chunks 200),
+  # or permission claimme.chunks.<n> (the highest wins). 0 in either means unlimited.
   max-chunks-per-player: 64
-  # Maximum number of separate claims per player (0 = unlimited).
+  # Maximum number of separate claims per player (0 = unlimited). Overridden by meta claimme.claims=<n>
+  # or permission claimme.claims.<n>, the same way as chunks.
   max-claims-per-player: 5
   # Chunks of unclaimed space required between claims of different owners (0 = may touch).
   buffer-chunks: 0

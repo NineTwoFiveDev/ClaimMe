@@ -16,7 +16,7 @@ One codebase builds two jars:
 |---|---|---|
 | Claiming with the claim tool, Claim Anchor and `/claim` | Claim menu for the chunk you stand in | 9x5 chunk map |
 | Full protection, flags, trust roles, entry/exit messages | ✓ | ✓ |
-| Play-time chunk earning and limits | ✓ | ✓ |
+| Play-time chunk earning and limits (also from NineTwoFivePermissions meta) | ✓ | ✓ |
 | SQLite and MySQL, Paper and Folia | ✓ | ✓ |
 | Claim borders | Particles | Glowing walls (or particles) |
 | Economy prices, refunds and upkeep (NineTwoFiveBanking) | | ✓ |
@@ -187,6 +187,7 @@ ClaimMe/
             ├── claim/                   Phase 5: player-facing claim actions
             │   ├── ClaimService.java    Claim/unclaim, limits, buffer, adjacency, flags, trust
             │   ├── ClaimLimits.java     Chunk and claim allowances (play time, permissions)
+            │   ├── PermissionsLimits.java NineTwoFivePermissions meta/limit overrides (only class touching its API)
             │   ├── ClaimAnchors.java    Claim Anchor item and placed-anchor tracking
             │   ├── ClaimPricing.java    Claim prices and refunds (free in Lite)
             │   └── ActionResult.java
