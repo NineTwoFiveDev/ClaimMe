@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull;
  * @param visuals       border rendering
  * @param notifications entry and exit messages
  * @param protection    default flags for new claims
- * @param economy       Vault pricing and upkeep
+ * @param economy       economy pricing and upkeep
  * @param expiration    inactive-claim expiry
  * @param gui           menu behaviour
  * @param hooks         optional integrations
@@ -329,7 +329,7 @@ public record PluginSettings(
     }
 
     /**
-     * Vault pricing.
+     * Economy pricing.
      *
      * @param enabled      charge for claims
      * @param costPerChunk price per chunk

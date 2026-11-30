@@ -23,7 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Charges claim upkeep through Vault.
+ * Charges claim upkeep through NineTwoFiveBanking.
  *
  * <p>Every few minutes, on the global thread, the task collects each owner's claims whose upkeep is due
  * ({@code economy.upkeep.interval-hours} since it was last settled) and charges the owner once for all of

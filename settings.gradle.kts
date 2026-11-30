@@ -20,10 +20,5 @@ dependencyResolutionManagement {
         maven("https://repo.papermc.io/repository/maven-public/") { name = "papermc" }
         // PlaceholderAPI (soft dependency).
         maven("https://repo.extendedclip.com/releases/") { name = "extendedclip" }
-        // VaultAPI (soft dependency, economy/upkeep).
-        maven("https://jitpack.io") {
-            name = "jitpack"
-            content { includeGroup("com.github.MilkBowl") }
-        }
     }
 }

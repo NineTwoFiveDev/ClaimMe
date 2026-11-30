@@ -19,7 +19,7 @@ One codebase builds two jars:
 | Play-time chunk earning and limits | ✓ | ✓ |
 | SQLite and MySQL, Paper and Folia | ✓ | ✓ |
 | Claim borders | Particles | Glowing walls (or particles) |
-| Vault prices, refunds and upkeep | | ✓ |
+| Economy prices, refunds and upkeep (NineTwoFiveBanking) | | ✓ |
 | Inactive-claim expiry | | ✓ |
 | `/claimadmin import griefprevention` | | ✓ |
 
@@ -205,7 +205,7 @@ ClaimMe/
             │   ├── ParticleBorderRenderer.java Dust particle option
             │   └── BorderEdge.java, BorderRelation.java, BorderRenderer.java
             ├── economy/                 Phase 7 (Premium): money and expiry
-            │   ├── EconomyHook.java, VaultEconomyHook.java   Vault, looked up lazily
+            │   ├── EconomyHook.java, BankingEconomyHook.java   NineTwoFiveBanking
             │   ├── EconomyService.java  Claim price, refunds, upkeep amounts
             │   ├── UpkeepTask.java      Charges upkeep, grace period, releases unpaid claims
             │   ├── ExpirationTask.java  Releases claims of long-inactive players

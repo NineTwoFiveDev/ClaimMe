@@ -18,7 +18,7 @@ softdepend:
   - BlueMap
   - dynmap
 # >>> premium
-  - Vault
+  - NineTwoFiveBanking
   - GriefPrevention
 # <<< premium
 

@@ -8,7 +8,7 @@ import dev.ninetwofive.claimme.economy.EconomyHook;
 import dev.ninetwofive.claimme.economy.EconomyService;
 import dev.ninetwofive.claimme.economy.ExpirationTask;
 import dev.ninetwofive.claimme.economy.UpkeepTask;
-import dev.ninetwofive.claimme.economy.VaultEconomyHook;
+import dev.ninetwofive.claimme.economy.BankingEconomyHook;
 import dev.ninetwofive.claimme.gui.ChunkMapMenu;
 import dev.ninetwofive.claimme.gui.Menu;
 import dev.ninetwofive.claimme.gui.MenuContext;
@@ -21,7 +21,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * ClaimMe Premium: the chunk map, glowing wall borders, Vault prices and upkeep, inactive-claim expiry and
+ * ClaimMe Premium: the chunk map, glowing wall borders, economy prices and upkeep, inactive-claim expiry and
  * the GriefPrevention import. Found through {@code META-INF/services}, so it is used whenever it is in the
  * jar. Needs a public no-argument constructor for {@link java.util.ServiceLoader}.
  */
@@ -69,14 +69,14 @@ public final class PremiumEdition implements Edition {
     }
 
     /**
-     * Returns the economy, creating it on first use. Vault's economy provider is looked up lazily, so one
-     * that enables after ClaimMe is still found.
+     * Returns the economy, creating it on first use. The economy is looked up on every call, so a reload of
+     * NineTwoFiveBanking is picked up.
      */
     private synchronized @NotNull EconomyService economy(@NotNull EditionContext context) {
         EconomyService current = economy;
         if (current == null) {
-            EconomyHook hook = context.plugin().getServer().getPluginManager().isPluginEnabled("Vault")
-                    ? new VaultEconomyHook(context.plugin().getServer().getServicesManager(), context.logger())
+            EconomyHook hook = context.plugin().getServer().getPluginManager().isPluginEnabled("NineTwoFiveBanking")
+                    ? new BankingEconomyHook(context.logger())
                     : EconomyHook.NONE;
             current = new EconomyService(context.config(), hook);
             economy = current;
