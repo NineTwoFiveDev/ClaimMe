@@ -96,7 +96,9 @@ Every method is safe from any thread, including async and Folia region threads. 
 square of chunks and clamp the radius to `maxQueryRadius()` (32). `claimAt` and `claimsNear` return
 immutable `ClaimInfo` snapshots. `isClaimed` and `hasClaimWithin` allocate nothing. `dataVersion()`
 changes whenever a claim is created, deleted, resized, transferred or has its trust changed.
-`apiVersion()` goes up whenever methods are added.
+`claimsOwnedBy(owner)` and `ownedChunkCount(owner)` look up a player's claims across every world (API
+version 2). `apiVersion()` goes up whenever methods are added; check it before calling a method newer
+than the ClaimMe your users may run.
 
 ## Project layout
 

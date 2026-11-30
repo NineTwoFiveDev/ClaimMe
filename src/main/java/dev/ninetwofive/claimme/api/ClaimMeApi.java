@@ -26,8 +26,15 @@ import org.jetbrains.annotations.Nullable;
  */
 public interface ClaimMeApi {
 
-    /** The API version this ClaimMe build provides. */
-    int API_VERSION = 1;
+    /**
+     * The API version this ClaimMe build provides.
+     *
+     * <ul>
+     *   <li>1: chunk and area lookups.</li>
+     *   <li>2: {@link #claimsOwnedBy(UUID)} and {@link #ownedChunkCount(UUID)}.</li>
+     * </ul>
+     */
+    int API_VERSION = 2;
 
     /**
      * Returns the running ClaimMe API.
@@ -88,6 +95,28 @@ public interface ClaimMeApi {
      * @return an unmodifiable set of claim snapshots, empty if none
      */
     @NotNull Set<ClaimInfo> claimsNear(@NotNull UUID worldId, int chunkX, int chunkZ, int radius);
+
+    /**
+     * Returns every claim a player owns, in any world. Admin claims count for the admin who created them.
+     *
+     * <p>Added in API version 2. Check {@link #apiVersion()} {@code >= 2} before calling it against an
+     * older ClaimMe.</p>
+     *
+     * @param ownerId the player's UUID
+     * @return an unmodifiable set of claim snapshots, empty if they own none
+     */
+    @NotNull Set<ClaimInfo> claimsOwnedBy(@NotNull UUID ownerId);
+
+    /**
+     * Returns how many chunks a player owns across all their claims, in any world. Allocates nothing.
+     *
+     * <p>Added in API version 2. Check {@link #apiVersion()} {@code >= 2} before calling it against an
+     * older ClaimMe.</p>
+     *
+     * @param ownerId the player's UUID
+     * @return the total chunk count, 0 if they own no claims
+     */
+    int ownedChunkCount(@NotNull UUID ownerId);
 
     /**
      * Returns the largest radius area queries accept. Larger values are clamped to it.

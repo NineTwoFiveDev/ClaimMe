@@ -68,6 +68,24 @@ public final class CacheBackedClaimMeApi implements ClaimMeApi {
     }
 
     @Override
+    public @NotNull Set<ClaimInfo> claimsOwnedBy(@NotNull UUID ownerId) {
+        Set<Claim> claims = cache.claimsOwnedBy(Objects.requireNonNull(ownerId, "ownerId"));
+        if (claims.isEmpty()) {
+            return Set.of();
+        }
+        Set<ClaimInfo> snapshots = new LinkedHashSet<>(claims.size() * 2);
+        for (Claim claim : claims) {
+            snapshots.add(ClaimInfoSnapshot.of(claim));
+        }
+        return Collections.unmodifiableSet(snapshots);
+    }
+
+    @Override
+    public int ownedChunkCount(@NotNull UUID ownerId) {
+        return cache.chunkCountOwnedBy(Objects.requireNonNull(ownerId, "ownerId"));
+    }
+
+    @Override
     public int maxQueryRadius() {
         return ClaimCache.MAX_QUERY_RADIUS;
     }

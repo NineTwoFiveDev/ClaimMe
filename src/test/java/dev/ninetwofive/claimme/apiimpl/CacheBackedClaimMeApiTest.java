@@ -41,8 +41,33 @@ class CacheBackedClaimMeApiTest {
     @Test
     void reportsApiVersionAndRadius() {
         assertEquals(ClaimMeApi.API_VERSION, api.apiVersion());
-        assertEquals(1, api.apiVersion());
+        assertEquals(2, api.apiVersion());
         assertEquals(ClaimCache.MAX_QUERY_RADIUS, api.maxQueryRadius());
+    }
+
+    @Test
+    void ownerLookupsCoverEveryClaimAndWorld() {
+        Claim home = register(alice, 0, 0, 1, 0);
+        Claim far = register(alice, 5000, 5000);
+        Claim elsewhere = Claim.create(alice, OTHER_WORLD, "other", 0);
+        elsewhere.addChunkInternal(new ClaimChunk(OTHER_WORLD, 0, 0));
+        elsewhere.addChunkInternal(new ClaimChunk(OTHER_WORLD, 0, 1));
+        elsewhere.addChunkInternal(new ClaimChunk(OTHER_WORLD, 0, 2));
+        cache.register(elsewhere);
+        register(bob, 10, 10);
+
+        Set<ClaimInfo> owned = api.claimsOwnedBy(alice);
+        assertEquals(Set.of(home.id(), far.id(), elsewhere.id()),
+                owned.stream().map(ClaimInfo::id).collect(java.util.stream.Collectors.toSet()));
+        assertThrows(UnsupportedOperationException.class, () -> owned.clear());
+        assertEquals(6, api.ownedChunkCount(alice));
+        assertEquals(1, api.ownedChunkCount(bob));
+        assertEquals(0, api.ownedChunkCount(carol));
+        assertTrue(api.claimsOwnedBy(carol).isEmpty());
+
+        cache.transferOwnership(far, bob);
+        assertEquals(5, api.ownedChunkCount(alice));
+        assertEquals(2, api.ownedChunkCount(bob));
     }
 
     @Test
