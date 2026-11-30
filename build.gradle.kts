@@ -71,6 +71,13 @@ val testSource: SourceSet = sourceSets.test.get()
 // The templates are not used as-is; each edition gets its own processed copy below.
 mainSource.resources.setSrcDirs(emptyList<File>())
 
+/**
+ * NineTwoFiveBanking's public API, copied from NineTwoFiveBanking 1.0.0 into src/bankingApi. Premium compiles
+ * against it for prices and upkeep; the installed NineTwoFiveBanking jar provides the classes at runtime, so
+ * it is never shaded.
+ */
+val bankingApiSource: SourceSet = sourceSets.create("bankingApi")
+
 val premiumSource: SourceSet = sourceSets.create("premium") {
     compileClasspath += mainSource.output
     runtimeClasspath += mainSource.output
@@ -110,9 +117,10 @@ dependencies {
 
     // Soft dependencies, present only if the server owner installs them.
     compileOnly("me.clip:placeholderapi:2.11.6")
-    "premiumCompileOnly"("com.github.MilkBowl:VaultAPI:1.7.1") {
-        exclude(group = "org.bukkit", module = "bukkit")
-    }
+    "premiumCompileOnly"(bankingApiSource.output)
+    "premiumTestImplementation"(bankingApiSource.output)
+    "bankingApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    "bankingApiCompileOnly"("org.jetbrains:annotations:26.0.2")
 
     // Shaded and relocated into the plugin JAR.
     implementation("dev.dejvokep:boosted-yaml:1.3.7")

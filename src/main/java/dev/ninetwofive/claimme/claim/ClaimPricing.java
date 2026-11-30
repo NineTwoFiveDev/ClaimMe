@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * What claiming costs. {@link ClaimService} asks this before and after it claims a chunk, and when chunks
- * are given up. ClaimMe Lite uses {@link #FREE}; ClaimMe Premium charges through Vault.
+ * are given up. ClaimMe Lite uses {@link #FREE}; ClaimMe Premium charges through NineTwoFiveBanking.
  */
 public interface ClaimPricing {
 

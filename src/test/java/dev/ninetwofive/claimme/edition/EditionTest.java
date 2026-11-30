@@ -51,7 +51,7 @@ class EditionTest {
     void pluginYmlMatchesTheEdition() throws Exception {
         YamlDocument plugin = load("plugin.yml");
         assertEquals("ClaimMe", plugin.getString("name"), "same name, so a server can swap one jar for the other");
-        assertEquals(PREMIUM, plugin.getStringList("softdepend").contains("Vault"));
+        assertEquals(PREMIUM, plugin.getStringList("softdepend").contains("NineTwoFiveBanking"));
         assertEquals(PREMIUM, plugin.contains(Route.from("permissions", "claimme.admin.import")));
         assertFalse(plugin.getString("version").contains("${"), "version is filled in");
         assertFalse(plugin.dump().contains("# >>>"), "edition markers are stripped");

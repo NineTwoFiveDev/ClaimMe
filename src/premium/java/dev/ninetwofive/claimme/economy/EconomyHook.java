@@ -4,8 +4,8 @@ import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The money operations ClaimMe needs from an economy plugin. {@link VaultEconomyHook} implements it over
- * Vault; {@link #NONE} is used when Vault or an economy plugin is missing.
+ * The money operations ClaimMe needs from an economy plugin. {@link BankingEconomyHook} implements it
+ * over NineTwoFiveBanking; {@link #NONE} is used when NineTwoFiveBanking is missing.
  */
 public interface EconomyHook {
 

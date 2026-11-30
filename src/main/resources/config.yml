@@ -134,7 +134,7 @@ protection:
 
 # >>> premium
 economy:
-  # Requires Vault and an economy plugin.
+  # Requires NineTwoFiveBanking.
   enabled: false
   # Cost per chunk claimed. 0 makes claiming free.
   cost-per-chunk: 100.0
