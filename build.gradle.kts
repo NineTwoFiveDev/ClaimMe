@@ -78,6 +78,13 @@ mainSource.resources.setSrcDirs(emptyList<File>())
  */
 val bankingApiSource: SourceSet = sourceSets.create("bankingApi")
 
+/**
+ * NineTwoFivePermissions' public API, copied from NineTwoFivePermissions 1.0.0 (api module, commit f540502) into
+ * src/permissionsApi. Both editions compile against it so claim limits can come from its meta; the installed
+ * NineTwoFivePermissions jar provides the classes at runtime, so it is never shaded.
+ */
+val permissionsApiSource: SourceSet = sourceSets.create("permissionsApi")
+
 val premiumSource: SourceSet = sourceSets.create("premium") {
     compileClasspath += mainSource.output
     runtimeClasspath += mainSource.output
@@ -121,6 +128,10 @@ dependencies {
     "premiumTestImplementation"(bankingApiSource.output)
     "bankingApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
     "bankingApiCompileOnly"("org.jetbrains:annotations:26.0.2")
+    compileOnly(permissionsApiSource.output)
+    testImplementation(permissionsApiSource.output)
+    "permissionsApiCompileOnly"("io.papermc.paper:paper-api:$minecraftVersion-R0.1-SNAPSHOT")
+    "permissionsApiCompileOnly"("org.jetbrains:annotations:26.0.2")
 
     // Shaded and relocated into the plugin JAR.
     implementation("dev.dejvokep:boosted-yaml:1.3.7")

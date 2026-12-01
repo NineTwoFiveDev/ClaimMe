@@ -17,6 +17,7 @@ softdepend:
   - PlaceholderAPI
   - BlueMap
   - dynmap
+  - NineTwoFivePermissions
 # >>> premium
   - NineTwoFiveBanking
   - GriefPrevention
